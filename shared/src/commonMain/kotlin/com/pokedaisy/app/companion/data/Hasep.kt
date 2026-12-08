@@ -185,6 +185,10 @@ fun hasepFieldItems(s: HasepSymbols, read: (Long, Int) -> ByteArray): FieldItemF
         itemParamOffset = ITEM_HOLD_EFFECT_PARAM,
         items = s["gItemsInfo"],
         codeCrcs = fns.map { crc(read, it) },
+        // PokeDaisy 1.7.0 turned USE / GIVE / TAKE on for Heart and Soul 2.0.6 (bagActions, its party's itemEffect /
+        // useFuncs at 2.0.6's addresses, which Hasep moves and whose names its table doesn't carry yet): off here until
+        // they come from the table and are checked headless on a Hasep build.
+        bagActions = false,
         party = party,
         pc = pc,
         fly = fly,

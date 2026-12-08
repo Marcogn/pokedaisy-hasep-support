@@ -50,6 +50,10 @@ no `java.*` there (`crc32` from Hashes.kt, `decodeToString`, `kotlin.concurrent.
 The code CRCs the field tools check (PC, FLY, FLASH, Repels) are computed from the running ROM itself: the table, not a
 known build, vouches for those functions.
 
+The bag's USE / GIVE / TAKE stay off (`bagActions = false` in `hasepFieldItems`): PokeDaisy 1.7.0 turned them on for Heart
+and Soul 2.0.6 with its party's item-effect functions at 2.0.6's addresses, which Hasep moves. They come back once the table
+names those functions and they've been checked headless on a Hasep build.
+
 From Hasep 2.0.6.PLUS.12 the table also has what PokeDaisy 1.6.0's FREE FLIGHT needs (`hasepFlight`: Heart and Soul's
 `FLIGHT_HEART_AND_SOUL` with the table's addresses, the map groups' sizes from `MAP_GROUP_COUNT`, the heal locations' table, size
 and count; the movements, sounds and landing ground asserted in the ROM). An older table has no flight, and FLY stays the game's
