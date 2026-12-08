@@ -24,24 +24,27 @@ field tools, with the addresses swapped. A ROM with a newer layout or format tha
 
 | Where | What |
 | --- | --- |
-| `companion/data/Hasep.kt` | the table's parser, the config (`hasepConfig`), field items / PC / FLY (`hasepFieldItems`), FREE FLIGHT / the scenic FLY / FLY ON (`hasepFlight`), FLASH (`hasepFlash`) |
-| `companion/data/Poller.kt` | `detect`: a large BPEE ROM with the table is Hasep, before the SHA-1 list; `runningHasep` cleared for any other ROM; `knownShinyTarget` reads Hasep's species as National Dex ids |
-| `companion/data/Flash.kt` | `flashCandidatesFor`: Hasep's FLASH |
-| `companion/data/MonArt.kt` | the follower art: gSpeciesInfo from the table |
-| `PokeDaisyActivity.kt` | the battle POKéMON switch: gPartyMenu / gPlayerParty from the table |
-| `cpp/pk_wide.c` | `playerAvatar`: HnS / Hasep keep gPlayerAvatar 0x30 before gObjectEvents (bike / surf, AUTO-RUN) |
-| `WideScreen.kt` | EXPAND and the field reads: Hasep's row (`hasepWideRow`) handed to pk_wide.c under the ROM's CRC |
+| `shared/.../companion/data/Hasep.kt` | the table's parser, the config (`hasepConfig`), field items / PC / FLY (`hasepFieldItems`), FREE FLIGHT / the scenic FLY / FLY ON (`hasepFlight`), FLASH (`hasepFlash`) |
+| `shared/.../companion/data/Poller.kt` | `detect`: a large BPEE ROM with the table is Hasep, before the SHA-1 list; `runningHasep` cleared for any other ROM; `knownShinyTarget` reads Hasep's species as National Dex ids |
+| `shared/.../companion/data/Flash.kt` | `flashCandidatesFor`: Hasep's FLASH |
+| `shared/.../companion/data/MonArt.kt` | the follower art: gSpeciesInfo from the table |
+| `shared-ui/.../BattleInputController.kt` | the battle POKéMON switch: gPartyMenu / gPlayerParty from the table |
+| `shared/src/commonMain/cpp/pk_wide.c` | `playerAvatar`: HnS / Hasep keep gPlayerAvatar 0x30 before gObjectEvents (bike / surf, AUTO-RUN) |
+| `shared/.../companion/data/WideTables.kt` | EXPAND and the field reads: Hasep's row (`hasepWideRow`) handed to pk_wide.c under the ROM's CRC (`resolve`'s `hasepRow`) |
+| `shared/.../companion/data/RomSupportClassifier.kt` | `isSupported`: a large BPEE ROM with the table is supported (the library, every host) |
 | `AppUpdater.kt`, `AppUpdate.kt` | updates from this fork's releases; a notice once per new upstream release |
-| `app/build.gradle.kts`, `strings.xml` | `applicationId` `com.pokedaisy.hasep`, version `<upstream>.<n>`, name "PokeDaisy Hasep" |
-| `companion/data/Gen3Mon.kt`, `companion/data/NativeReader.kt` | `decodeBoxMon` takes the stat formula (`gen3Stats` by default); `readPcBoxes` passes `hasepArceusStats` while Hasep's ARCEUS FORMULAS is on, and keeps that in its cache key |
-| `companion/data/ActiveTables.kt` | the three item names Hasep appended (`itemNamesHasep`, ids 901 to 903) |
-| `companion/WhatsNew.kt` | the fork's own release notes, newest first |
+| `app/build.gradle.kts`, `strings.xml` | `applicationId` `com.pokedaisy.hasep`, version `<upstream>.<n>`, name "PokeDaisy Hasep"; `n3dsDownload` off by default (below) |
+| `shared/.../companion/data/Gen3Mon.kt`, `shared/.../companion/data/NativeReader.kt` | `decodeBoxMon` takes the stat formula (`gen3Stats` by default); `readPcBoxes` passes `hasepArceusStats` while Hasep's ARCEUS FORMULAS is on, and keeps that in its cache key |
+| `shared/.../companion/data/ActiveTables.kt` | the three item names Hasep appended (`itemNamesHasep`, ids 901 to 903) |
+| `shared-ui/.../companion/WhatsNew.kt` | the fork's own release notes, newest first |
 | `.github/workflows/release.yml` | a Run workflow button that tags `main` as `v<versionName>` (job `tag`) |
 | `NOTICE`, `README.md`, docs/manual, `docs/ROM_FEATURES.md`, `website/src/data/compat.json` | the modification notice, Hasep's rows |
-| `app/src/test/.../HasepTest.kt`, `fixtures/hasep/`, `fixtures/hasep_battle/` | the table, a new game and a trainer battle read through it (run by `shared/`, so it can't use the app's classes) |
+| `shared/src/androidUnitTest/.../HasepTest.kt`, `test-fixtures/hasep/fixtures/hasep*/` | the table, a new game, wild and trainer battles read through it (`shared/`, so it can't use the app's classes) |
+| `shared/build.gradle.kts`, `scripts/check_no_fixtures.py` | `test-fixtures/hasep/` on the shared tests' resources; the fixture check lets those dumps stay tracked |
 | `app/src/test/.../app/HasepLibraryTest.kt` | the library takes a Hasep ROM as supported (`CompanionSupport`, an app class) |
 
-`companion/data` (so `Hasep.kt`) is also built by the `shared/` Kotlin Multiplatform module for iOS (PokeDaisy 1.6.0):
+`shared/...` is `shared/src/commonMain/kotlin/com/pokedaisy/app` (PokeDaisy 1.7.0 moved the companion's data there; `shared-ui/...`
+likewise). `companion/data` (so `Hasep.kt`) is also built by the `shared/` Kotlin Multiplatform module for iOS (PokeDaisy 1.6.0):
 no `java.*` there (`crc32` from Hashes.kt, `decodeToString`, `kotlin.concurrent.Volatile`); CI's "Shared code for iOS" checks.
 
 The code CRCs the field tools check (PC, FLY, FLASH, Repels) are computed from the running ROM itself: the table, not a
@@ -66,6 +69,20 @@ pk_wide.c Hasep's row through `pk_wide_add_derived` (the mechanism upstream uses
 `hasepWideRow`: Heart and Soul's row with the table's addresses. PC anywhere, FLY, FLASH and EXPAND were each checked
 headless on a Hasep build (docs/ROM_FEATURES.md's footnote ᴴ); none was tried on a device yet.
 
+### Fixtures
+
+PokeDaisy 1.7.0 took every game RAM dump out of its repository (test-fixtures/README.md: they're gitignored in
+`test-fixtures/resources/fixtures/`, and `make check`'s `scripts/check_no_fixtures.py` fails on a tracked one). The fork
+follows that for upstream's dumps; its own (Hasep's, which `HasepTest` reads) stay tracked in `test-fixtures/hasep/fixtures/`,
+the one folder the check lets through. A new Hasep fixture goes there.
+
+### 3DS games' core
+
+PokeDaisy 1.7.0's release builds leave the 3DS core (`libpk_n3ds.so`) out of the APK and download it from
+`pokedaisy.com/dl/v<versionName>/` (`NativePacks.kt`). That host is PokeDaisy's and has no fork versions, so the fork turns
+`n3dsDownload` off by default (app/build.gradle.kts): a build with the 3DS module keeps the core inside the APK, about
+35 MB more. `scripts/ci/android_release.sh` (PokeDaisy's GitLab release) expects the download and isn't used by the fork.
+
 ## Versions
 
 `versionName` is PokeDaisy's version plus one more part: `1.5.0.1.1` is the first fork build on PokeDaisy 1.5.0.1
@@ -85,10 +102,25 @@ with the fork's line first (`onRelease`), so a player updating sees PokeDaisy's 
 git remote add upstream https://gitlab.com/pokedaisy/pokedaisy.git   # once (GitHub's lidor30/pokedaisy is gone since 2026-11-26)
 git fetch upstream --tags
 git merge v<PokeDaisy version>   # a release tag, not main: main may hold unreleased work
+# "refusing to merge unrelated histories": see below
 # conflicts: keep upstream's side, then put the fork's lines above back in;
 # versionCode / versionName: upstream's new ones turned into the fork's scheme
 make gamedata && make test-quick
 ```
+
+PokeDaisy's release tags on GitLab are rewritten histories without the old fixtures (CLAUDE.md: "The release tags are single
+commits without the old fixtures"), so a tag may share no commit with the fork. Then merge against the commit in the new
+tag's history whose tree is the last merged release's (fixtures aside) - for 1.7.0 that was `f0fdb7df0`, GitLab's 1.6.2.2 -
+by grafting it onto the fork's last merged upstream commit for the merge only:
+
+```sh
+old=<the upstream commit the fork last merged>; base=<that release in the new tag's history>
+git replace --graft $old $(git log -1 --format=%P $old) $base
+git merge --no-commit --no-ff v<PokeDaisy version>
+git replace -d $old
+```
+
+The merge commit's parents are real (the fork and the tag), so the next release tag that keeps this one's history merges plainly.
 
 ## Releasing
 
