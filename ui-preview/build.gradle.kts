@@ -233,6 +233,7 @@ tasks.register<JavaExec>("stress") {
     systemProperty("decomps", System.getenv("DECOMPS").orEmpty())
     systemProperty("monIcons", "")
     systemProperty("framesPerTap", (project.findProperty("framesPerTap") as String?) ?: "")
+    systemProperty("stressMsPerSwitch", (project.findProperty("stressMsPerSwitch") as String?) ?: "")
     systemProperty("trace", (project.findProperty("trace") as String?) ?: "")
     systemProperty("bars", (project.findProperty("bars") as String?) ?: "")
     systemProperty("scratch", layout.buildDirectory.dir("scratch").get().asFile.absolutePath)

@@ -80,6 +80,16 @@ PokeDaisy 1.7.0 took every game RAM dump out of its repository (test-fixtures/RE
 follows that for upstream's dumps; its own (Hasep's, which `HasepTest` reads) stay tracked in `test-fixtures/hasep/fixtures/`,
 the one folder the check lets through. A new Hasep fixture goes there.
 
+### CI on GitHub's runners
+
+Upstream runs its CI on its own machine (GitLab); the fork's runs on GitHub's, which are slower. Two numbers differ there, in
+`.github/workflows/ci.yml` only:
+
+- **Stress**: the average time per tab switch may be 800 ms (`-PstressMsPerSwitch=800`, read by `ui-preview/src/render/Stress.kt`;
+  400 without it, upstream's). PokeDaisy 1.7.0's companion takes ~480-570 ms there (~80 ms before 1.7.0). The memory and leak
+  budgets are upstream's.
+- **Shared code for iOS**: 120 minutes instead of 60 (1.7.0's native build took it past an hour; ~24 min before).
+
 ### 3DS games' core
 
 PokeDaisy 1.7.0's release builds leave the 3DS core (`libpk_n3ds.so`) out of the APK and download it from
