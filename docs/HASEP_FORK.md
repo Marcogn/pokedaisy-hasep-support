@@ -101,7 +101,7 @@ The fork's GitHub release builds it in: `.github/actions/release-build` checks A
 wrapper check, which its SDL copy's sample wrapper would fail), installs CMake 3.31.6 for it and fails a release APK without
 `lib/arm64-v8a/libpk_n3ds.so` (Azahar is arm64 only: a 32-bit device has no 3DS games). The publish job's timeout is 150 min.
 CI's unit tests and debug build stay without n3ds (`-Ppokedaisy.n3ds=false`, upstream's GitHub CI did the same): Azahar
-is built only by a release, or the Nightly workflow's release dry run (Actions -> Nightly -> Run workflow on a branch).
+is built only by a release, or `.github/workflows/release-dry-run.yml` (unsigned, on a PR touching the build or Azahar, or by hand; the Nightly that did it is off in the fork).
 
 ## Versions
 
