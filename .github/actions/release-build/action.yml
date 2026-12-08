@@ -49,7 +49,7 @@ runs:
     # what app/build.gradle.kts reads from outside the repo (SCREENSCRAPER_DEV_*, COOP_RELAY_URL); none is needed.
     - name: Release APK
       shell: bash
-      run: ./gradlew :app:assembleRelease -Ppokedaisy.armv7=true --stacktrace
+      run: ./gradlew :app:assembleRelease -Ppokedaisy.armv7=true -Ppokedaisy.n3ds=false --stacktrace
 
     # A 32-bit device can't install an APK without armeabi-v7a, nor any device one missing the app's own library.
     - id: check

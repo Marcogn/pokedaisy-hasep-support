@@ -127,7 +127,7 @@ jobs:
         run: |
           test -n "${POKEDAISY_ROM_DIR}" || { echo "::error::POKEDAISY_ROM_DIR isn't set on this runner"; exit 1; }
           test -d "${POKEDAISY_ROM_DIR}" || { echo "::error::${POKEDAISY_ROM_DIR} doesn't exist"; exit 1; }
-          ./gradlew :app:testDebugUnitTest :shared:testDebugUnitTest --stacktrace
+          ./gradlew :app:testDebugUnitTest :shared:testDebugUnitTest -Ppokedaisy.n3ds=false --stacktrace
       - name: Test reports
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -223,7 +223,7 @@ jobs:
 
       - name: Native symbols to Crashlytics
         if: hashFiles('app/google-services.json') != ''
-        run: ./gradlew :app:uploadCrashlyticsSymbolFileRelease --stacktrace
+        run: ./gradlew :app:uploadCrashlyticsSymbolFileRelease -Ppokedaisy.n3ds=false --stacktrace
 
       # Every release goes up as a draft and stays one: the owner reads it, adds the notes and any other
       # platform's files (Linux, 3DS), and publishes it (docs/RELEASING.md). Releases are immutable once
