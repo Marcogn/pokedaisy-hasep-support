@@ -150,7 +150,8 @@ jobs:
     environment: release
     permissions:
       contents: write
-    timeout-minutes: 45
+    # The Hasep fork: Azahar (3DS games) is built in, many minutes on a GitHub runner.
+    timeout-minutes: 150
     env:
       VERSION: ${{ needs.verify.outputs.version }}
       # What app/build.gradle.kts reads from outside the repo: ScreenScraper's developer credentials
@@ -223,7 +224,7 @@ jobs:
 
       - name: Native symbols to Crashlytics
         if: hashFiles('app/google-services.json') != ''
-        run: ./gradlew :app:uploadCrashlyticsSymbolFileRelease -Ppokedaisy.n3ds=false --stacktrace
+        run: ./gradlew :app:uploadCrashlyticsSymbolFileRelease --stacktrace
 
       # Every release goes up as a draft and stays one: the owner reads it, adds the notes and any other
       # platform's files (Linux, 3DS), and publishes it (docs/RELEASING.md). Releases are immutable once

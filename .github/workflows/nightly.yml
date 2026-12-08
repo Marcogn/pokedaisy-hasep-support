@@ -91,7 +91,8 @@ jobs:
     needs: target
     if: needs.target.outputs.run == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # The Hasep fork: Azahar (3DS games) is built in.
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
