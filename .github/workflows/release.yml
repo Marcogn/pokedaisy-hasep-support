@@ -121,7 +121,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       # Without n3ds, as CI: the optional Azahar tree (and its unrelated Android wrappers) stays out.
       - name: Native dependencies (default features)
-        run: git -c submodule.third_party/azahar.update=none submodule update --init --recursive
+        run: git -c submodule.third_party/azahar.update=none -c submodule.third_party/dolphin.update=none submodule update --init --recursive
       - name: Unit tests with ROMs
         # POKEDAISY_ROM_DIR is set in the runner's own environment (its .env file).
         run: |
