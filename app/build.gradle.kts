@@ -227,6 +227,8 @@ android {
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/pcPreloads"))
     sourceSets["test"].java.srcDirs("src/test/kotlin", "../server/coop-relay/src/main/kotlin", "../test-fixtures/kotlin")
     sourceSets["test"].resources.srcDir("../test-fixtures/resources")
+    // The Hasep fork: its own fixtures, tracked (docs/HASEP_FORK.md).
+    sourceSets["test"].resources.srcDir("../test-fixtures/hasep")
 
     testOptions {
         unitTests.isIncludeAndroidResources = false

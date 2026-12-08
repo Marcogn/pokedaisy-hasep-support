@@ -40,7 +40,7 @@ field tools, with the addresses swapped. A ROM with a newer layout or format tha
 | `.github/workflows/release.yml` | a Run workflow button that tags `main` as `v<versionName>` (job `tag`) |
 | `NOTICE`, `README.md`, docs/manual, `docs/ROM_FEATURES.md`, `website/src/data/compat.json` | the modification notice, Hasep's rows |
 | `shared/src/androidUnitTest/.../HasepTest.kt`, `test-fixtures/hasep/fixtures/hasep*/` | the table, a new game, wild and trainer battles read through it (`shared/`, so it can't use the app's classes) |
-| `shared/build.gradle.kts`, `scripts/check_no_fixtures.py` | `test-fixtures/hasep/` on the shared tests' resources; the fixture check lets those dumps stay tracked |
+| `shared/build.gradle.kts`, `app/build.gradle.kts` (its test resources), `scripts/check_no_fixtures.py` | `test-fixtures/hasep/` on the shared and app tests' resources; the fixture check lets those dumps stay tracked |
 | `app/src/test/.../app/HasepLibraryTest.kt` | the library takes a Hasep ROM as supported (`CompanionSupport`, an app class) |
 
 `shared/...` is `shared/src/commonMain/kotlin/com/pokedaisy/app` (PokeDaisy 1.7.0 moved the companion's data there; `shared-ui/...`
