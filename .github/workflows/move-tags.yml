@@ -1,0 +1,55 @@
+# One-off (the Hasep fork, 2026-12-09): moves the five v1.5 / v1.6 release tags onto their commits in the rewritten
+# history (upstream's old game RAM dumps removed, docs/HASEP_FORK.md). Run by hand: Actions -> Move tags -> Run workflow,
+# on main. The releases keep their names, notes and APKs: they follow the tag by name. Remove this file once it has run.
+name: Move tags
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: move-tags
+  cancel-in-progress: false
+
+jobs:
+  move:
+    name: Move the release tags onto the rewritten history
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Move tags
+        run: |
+          set -euo pipefail
+          git fetch --force --tags origin
+          # tag, its old commit (before the rewrite), its new commit (the same files minus the dumps)
+          while read -r tag old new; do
+            now="$(git rev-parse "refs/tags/${tag}^{commit}")"
+            if [ "${now}" = "${new}" ]; then echo "${tag}: already on ${new}"; continue; fi
+            [ "${now}" = "${old}" ] || { echo "::error::${tag} is on ${now}, expected ${old}: left alone"; exit 1; }
+            git merge-base --is-ancestor "${new}" origin/main || { echo "::error::${new} isn't on main"; exit 1; }
+            other="$(git diff --name-only "${old}" "${new}" | grep -v '^app/src/test/resources/fixtures/' || true)"
+            [ -z "${other}" ] || { echo "::error::${tag}: ${new} differs from ${old} outside the fixtures:"; echo "${other}"; exit 1; }
+            echo "${tag}: ${old} -> ${new} ($(git diff --name-only "${old}" "${new}" | wc -l) dump files gone)"
+          done <<'EOF'
+          v1.5.0.1.1 ada0745cc42a05ca8ca11054ab462231bf9e09d8 3f1fd7cfd4eed5c3671b34187c75d288ca7425eb
+          v1.5.0.1.2 f86ce40d7ff7036b83ae57adc1bb78a433b11f90 fc933d74c4ba6161589a6812cc7be23199cb30eb
+          v1.6.0.1 138432bda6d2e7ecbd4ad9a72f863a19be4d4c2d 04979e8dccfee0e326848525af3f40be707f07c4
+          v1.6.1.1 38cf550adee7ca2bff7a0322920f6b5c4ac794dc b06cef1d9d8301eca067afc031b9bea794edcf69
+          v1.6.1.2 27602efe8863175c5f21034e19321f98e3392662 1271841217696c6d90da6d164dbb95f314253f21
+          EOF
+          # Every check passed: now move them, all in one push.
+          git push --force origin \
+            1271841217696c6d90da6d164dbb95f314253f21:refs/tags/v1.6.1.2 \
+            b06cef1d9d8301eca067afc031b9bea794edcf69:refs/tags/v1.6.1.1 \
+            04979e8dccfee0e326848525af3f40be707f07c4:refs/tags/v1.6.0.1 \
+            fc933d74c4ba6161589a6812cc7be23199cb30eb:refs/tags/v1.5.0.1.2 \
+            3f1fd7cfd4eed5c3671b34187c75d288ca7425eb:refs/tags/v1.5.0.1.1
+          git ls-remote --tags origin
