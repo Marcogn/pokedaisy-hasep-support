@@ -5,8 +5,9 @@
 #   - the ROM-backed tests pass on the self-hosted ROM runner (once ROM_RUNNER is on),
 #   - the APK is signed with the release key (its certificate matches RELEASE_CERT_SHA256),
 #   - the APK holds the native code for both arm64 and 32-bit ARM (one APK for every device).
-# Then the other platforms go onto the draft from the same tag: the 3DS app and CIA (3ds.yml), the Windows zip
-# (windows.yml) and the six Linux zips (linux.yml, its tests included).
+# Then the other platforms go onto the draft from the same tag: the 3DS app and CIA (3ds.yml) and the Windows zip
+# (windows.yml). The Hasep fork releases Android (3DS games included), the 3DS app and Windows only: no Linux or iOS
+# (docs/HASEP_FORK.md).
 # Setup (secrets, variables, the runner, branch protection): docs/RELEASING.md.
 # The Hasep fork adds a button (docs/HASEP_FORK.md's "Releasing"): Actions -> Release -> Run workflow on main
 # tags main as v<versionName> and starts this workflow again on that tag, which is then the usual release.
@@ -227,7 +228,7 @@ jobs:
         run: ./gradlew :app:uploadCrashlyticsSymbolFileRelease --stacktrace
 
       # Every release goes up as a draft and stays one: the owner reads it, adds the notes and any other
-      # platform's files (Linux, 3DS), and publishes it (docs/RELEASING.md). Releases are immutable once
+      # platform's files, and publishes it (docs/RELEASING.md). Releases are immutable once
       # published, so nothing can be added after. Publishing the draft with the owner's own token fires
       # website.yml's `released` trigger (a full release only), which puts the site live with it.
       - name: Put up the draft release
@@ -259,20 +260,6 @@ jobs:
       tag: ${{ github.ref_name }}
       upload_3dsx: true
 
-  # A stable release's iPhone / iPad app (PokeDaisy.ipa) and its AltStore Classic source.json onto the draft
-  # (ios-release.yml). AltStore reads releases/latest/download/source.json: the newest stable release.
-  ios:
-    name: iOS app for AltStore Classic
-    needs: [verify, publish]
-    # always(), as the jobs below: a skipped job above (rom-tests, checks) would otherwise skip this one too.
-    if: always() && needs.publish.result == 'success' && needs.verify.outputs.prerelease == 'false'
-    permissions:
-      contents: write
-    uses: ./.github/workflows/ios-release.yml
-    with:
-      version: ${{ needs.verify.outputs.version }}
-      upload: true
-
   # The Windows zip onto the draft (windows/package.sh's PokeDaisy-<version>-windows-x86_64.zip), built from the tag.
   windows:
     name: Windows zip
@@ -283,34 +270,3 @@ jobs:
     uses: ./.github/workflows/windows.yml
     with:
       tag: ${{ github.ref_name }}
-
-  # The Linux suite on the tag (tests included) and its six zips onto the draft: the Steam Deck / PC, TrimUI, PortMaster
-  # and NXRedux packages and both libretro core sets (docs/RELEASING.md's Linux table).
-  linux:
-    name: Linux
-    needs: publish
-    if: always() && needs.publish.result == 'success'
-    uses: ./.github/workflows/linux.yml
-    with:
-      ref: ${{ github.ref_name }}
-
-  linux-attach:
-    name: Linux zips onto the draft
-    needs: linux
-    if: always() && needs.linux.result == 'success'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          pattern: pokedaisy-linux-*
-          path: linux
-      - name: Attach to the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          ls -l linux/*/*.zip
-          test "$(ls linux/*/*.zip | wc -l)" -eq 6 || { echo "::error::expected the six Linux zips"; exit 1; }
-          gh release upload "${GITHUB_REF_NAME}" linux/*/*.zip --clobber -R "${GITHUB_REPOSITORY}"

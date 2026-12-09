@@ -91,6 +91,17 @@ Upstream runs its CI on its own machine (GitLab); the fork's runs on GitHub's, w
 - **Co-op relay**: the deploy job runs only where `vars.GCP_WIF_PROVIDER` is set (upstream's relay server; the fork has none).
 - **Shared code for iOS**: 120 minutes instead of 60 (1.7.0's native build took it past an hour; ~24 min before).
 
+### Platforms
+
+The fork ships Android (3DS games included), the 3DS homebrew app (`pokedaisy.3dsx` / `.cia`) and Windows. Linux and iOS
+are left out of its GitHub workflows, the code stays as upstream's so merges stay plain:
+
+- `release.yml`: no `ios`, `linux` or `linux-attach` job. A release's draft holds the APK, the 3DS app and its QR code
+  and the Windows zip.
+- `ci.yml`: no `ios-shared` or `ios-app` job.
+- Removed: `linux.yml`, `libretro.yml`, `linux-ds-experiment.yml`, `ios-release.yml`. A merge where upstream changed one
+  of them conflicts (modified upstream, deleted here): keep them deleted (`git rm`).
+
 ### 3DS games' core
 
 PokeDaisy 1.7.0's release builds leave the 3DS core (`libpk_n3ds.so`) out of the APK and download it from
@@ -152,7 +163,7 @@ Bump `versionName` / `versionCode` on `main` first (Versions, above), then start
   if the tag already exists (the version wasn't bumped) or if it's run on another branch.
 - **With git**: `git tag v<versionName> origin/main && git push origin v<versionName>`.
 
-Either way the release itself is upstream's `release.yml`, unchanged: it checks the tag against `versionName`, runs CI,
+Either way the release itself is upstream's `release.yml`, trimmed to the fork's platforms (Platforms, above): it checks the tag against `versionName`, runs CI,
 builds the APK signed with the fork's key and puts up a **draft** release. Publish it on GitHub (Releases -> the draft
 -> Publish release) and the app offers it as an update (drafts and pre-releases are skipped). The ROM-backed tests are
 skipped without a ROM runner, and the release says so. It needs, once, a `release` environment with the secrets
