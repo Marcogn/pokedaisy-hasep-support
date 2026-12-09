@@ -33,8 +33,9 @@ private object Budget {
     const val ALLOC_PER_SWITCH = 12L shl 20
     /** Heap still in use after the measured rounds, over the warmed-up baseline: a leak. */
     const val RETAINED_GROWTH = 16L shl 20
-    /** Wall time per switch (composition + the frames between taps), on average. */
-    const val MS_PER_SWITCH = 400.0
+    /** Wall time per switch (composition + the frames between taps), on average. The Hasep fork's GitHub CI passes
+     * its own (-PstressMsPerSwitch, docs/HASEP_FORK.md): GitHub's runners are slower than the machine this was set on. */
+    val MS_PER_SWITCH = System.getProperty("stressMsPerSwitch")?.toDoubleOrNull() ?: 400.0
     /** UI-thread time for a battle sample that changed nothing on screen. */
     const val MS_PER_BATTLE_SAMPLE = 50.0
 }

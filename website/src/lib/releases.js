@@ -24,7 +24,7 @@ function filesOf(tag) {
 let raw;
 
 /** A file's media type by its extension, as GitHub's assets carry it. */
-const TYPES = { apk: 'application/vnd.android.package-archive', zip: 'application/zip', gz: 'application/gzip', png: 'image/png' };
+const TYPES = { apk: 'application/vnd.android.package-archive', zip: 'application/zip', gz: 'application/gzip', json: 'application/json', png: 'image/png' };
 const typeOf = (name) => TYPES[name.split('.').pop().toLowerCase()] ?? 'application/octet-stream';
 /** A stable number for an id field (GitHub clients expect one): from the text, never changing. */
 const idOf = (text) => [...text].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
@@ -90,6 +90,30 @@ export async function getReleases() {
       };
     });
   return cached;
+}
+
+let pages;
+
+/** Every published release, pre-releases (betas, release candidates) too, newest first: the releases list and each
+ *  release's own page, marked PRE-RELEASE the way GitHub marks them. The download cards and the updater keep to
+ *  [getReleases] (stable only). */
+export async function getReleasePages() {
+  if (pages) return pages;
+  pages = data.releases.map((r) => {
+    const assets = filesOf(r.tag);
+    return {
+      tag: r.tag,
+      version: r.tag.replace(/^v/, ''),
+      name: r.name || r.tag,
+      date: r.date,
+      url: releasePath(r.tag),
+      body: r.body ?? '',
+      prerelease: !!r.prerelease,
+      apk: assets.find((a) => a.name.endsWith('.apk'))?.url,
+      assets,
+    };
+  });
+  return pages;
 }
 
 /** Every file's downloads across [list] (GitHub's release JSON: pre-releases too, never drafts), summed. */

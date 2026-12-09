@@ -1,0 +1,34 @@
+# The Hasep fork (docs/HASEP_FORK.md's "3DS games' core"): the release APK's build, unsigned, through the Release
+# workflow's own action, on a PR that touches what it builds - Azahar (3DS games) included, which CI's debug build
+# leaves out. Without it a release run is the first to meet a break there (the Nightly that did this is off in the fork).
+name: Release dry run
+
+on:
+  pull_request:
+    paths:
+      - .github/actions/release-build/**
+      - .github/workflows/release-dry-run.yml
+      - .github/workflows/release.yml
+      - app/build.gradle.kts
+      - settings.gradle.kts
+      - gradle/**
+      - n3ds/**
+      - third_party/azahar
+      - third_party/patches/azahar*
+  workflow_dispatch:
+
+concurrency:
+  group: release-dry-run-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  release-build:
+    name: Release APK with 3DS games (dry run)
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: ./.github/actions/release-build

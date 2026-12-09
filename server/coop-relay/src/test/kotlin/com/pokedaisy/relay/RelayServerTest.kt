@@ -89,7 +89,10 @@ class RelayServerTest {
     fun thirdPeerClosed4409() {
         val s = server()
         pair(s)
-        val c = open(s)
+        // The server takes the handshake, then closes at once: connectBlocking can see the close before it returns
+        // (isOpen false), so only the close code is checked.
+        val c = client(s)
+        c.connectBlocking(10, TimeUnit.SECONDS)
         assertEquals(4409, c.closeCode())
     }
 
