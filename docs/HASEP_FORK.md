@@ -88,6 +88,7 @@ Upstream runs its CI on its own machine (GitLab); the fork's runs on GitHub's, w
 - **Stress**: the average time per tab switch may be 800 ms (`-PstressMsPerSwitch=800`, read by `ui-preview/src/render/Stress.kt`;
   400 without it, upstream's). PokeDaisy 1.7.0's companion takes ~480-570 ms there (~80 ms before 1.7.0). The memory and leak
   budgets are upstream's.
+- **Co-op relay**: the deploy job runs only where `vars.GCP_WIF_PROVIDER` is set (upstream's relay server; the fork has none).
 - **Shared code for iOS**: 120 minutes instead of 60 (1.7.0's native build took it past an hour; ~24 min before).
 
 ### 3DS games' core

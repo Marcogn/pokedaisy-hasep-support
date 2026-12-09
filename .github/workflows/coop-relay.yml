@@ -36,7 +36,9 @@ jobs:
 
   deploy:
     needs: test
-    if: github.event_name != 'pull_request'
+    # The Hasep fork has no relay server of its own: without its Google Cloud settings (vars.GCP_WIF_PROVIDER) the
+    # deploy is skipped rather than failed (docs/HASEP_FORK.md).
+    if: github.event_name != 'pull_request' && vars.GCP_WIF_PROVIDER != ''
     runs-on: ubuntu-latest
     environment:
       name: coop-relay
