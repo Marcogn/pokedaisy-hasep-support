@@ -99,7 +99,7 @@ are left out of its GitHub workflows, the code stays as upstream's so merges sta
 - `release.yml`: no `ios`, `linux` or `linux-attach` job. A release's draft holds the APK, the 3DS app and its QR code
   and the Windows zip.
 - `ci.yml`: no `ios-shared` or `ios-app` job.
-- Removed: `linux.yml`, `libretro.yml`, `linux-ds-experiment.yml`, `ios-release.yml`. A merge where upstream changed one
+- Removed: `linux.yml`, `libretro.yml`, `linux-ds-experiment.yml`, `ios-release.yml`, `nightly.yml` (it called upstream's workflows on the suspended `lidor30` account and failed every night). A merge where upstream changed one
   of them conflicts (modified upstream, deleted here): keep them deleted (`git rm`).
 
 ### 3DS games' core
