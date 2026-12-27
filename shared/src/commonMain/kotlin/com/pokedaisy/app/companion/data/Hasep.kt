@@ -63,10 +63,14 @@ class HasepSymbols(private val values: Map<String, Long>, val layoutVersion: Int
 /** The running ROM's table when it's Hasep (set by Poller.detect, cleared for any other ROM). */
 @Volatile var runningHasep: HasepSymbols? = null
 
-/** Heart and Soul's item names and the three Hasep appended after HnS's last (AZURE FLUTE, 900): its
- * include/constants/items.h, appended on purpose so no other id moved. */
+/** Heart and Soul's item names and the ones Hasep appended after HnS's last (AZURE FLUTE, 900): its
+ * include/constants/items.h, appended on purpose so no other id moved. 904 is from 2.0.6.PLUS.15, 905 to 908 from
+ * PLUS.20; an older release never shows them. */
 val itemNamesHasep: Map<Int, String> by lazy {
-    itemNamesHns + mapOf(901 to "SHINY GENOME", 902 to "CANDY JAR", 903 to "TcloneR")
+    itemNamesHns + mapOf(
+        901 to "SHINY GENOME", 902 to "CANDY JAR", 903 to "TcloneR", 904 to "RIDE CAPSULE",
+        905 to "UNMELTING ICE", 906 to "GRAVE TAG", 907 to "WORN BELT", 908 to "FIRST SCALE",
+    )
 }
 
 /** CRC32 of the 32 bytes at [fn] (Thumb bit cleared), as the field tools check them. */

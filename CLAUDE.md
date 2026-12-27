@@ -2,10 +2,10 @@
 
 ## This repo is the Hasep fork (Marcogn/pokedaisy-hasep-support)
 
-PokeDaisy plus support for Hasep (Marcogn/pokehns-expansion-plus), a Heart and Soul fork whose ROM carries a table of
-its own addresses (`HASEPSYM`). **Read `docs/HASEP_FORK.md` first**: what the fork changes (keep it small and in its own
-files: `companion/data/Hasep.kt`, a hook each in Poller / Flash / MonArt / BattleInputController / ActiveTables / WideTables /
-RomSupportClassifier; its own fixtures tracked in `test-fixtures/hasep/`), how to
+PokeDaisy with a build of its own for Hasep (Marcogn/pokehns-expansion-plus), a Heart and Soul fork whose ROM carries a table
+of its own addresses (`HASEPSYM`). Upstream has read Hasep by itself since 1.7.1 (`companion/data/Hasep.kt` and its hooks are
+upstream's: take its side in a merge). **Read `docs/HASEP_FORK.md` first**: what the fork still changes (keep it small; its
+fixtures are tracked in `test-fixtures/hasep/`), how to
 merge upstream (`gitlab.com/pokedaisy/pokedaisy` since 2026-11-26, when the `lidor30` GitHub account was suspended), the version scheme (`<upstream>.<n>`, `applicationId` `com.pokedaisy.hasep`) and
 releasing. The attribution to PokeDaisy (NOTICE, README, the app's credits) stays, as the license requires. The notes
 below are upstream's and apply as they are.

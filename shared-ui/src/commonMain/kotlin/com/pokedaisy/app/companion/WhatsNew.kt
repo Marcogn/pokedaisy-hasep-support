@@ -65,7 +65,7 @@ object WhatsNew {
                 "1.7.2.4.1",
                 // The fork's release is built without Azahar RF (docs/HASEP_FORK.md): its line would promise a core that isn't there.
                 Notes("1.7.2", NOTES_1_7_2.sections.map { s -> Section(s.title, s.items.filterNot { "AZAHAR RF" in it }) }),
-                "Hasep: on PokeDaisy 1.7.2.4, which reads Hasep by itself since 1.7.1.",
+                "Hasep: on PokeDaisy 1.7.2.4, which reads Hasep by itself since 1.7.1. The items Hasep added up to 2.0.6.PLUS.21 have their names.",
             ),
             onRelease("1.7.0.1", NOTES_1_7_0, "Hasep: on PokeDaisy 1.7.0."),
             // On the release's notes, not the hotfix's: 1.6.2.2's line says updates come from pokedaisy.com, which isn't so here

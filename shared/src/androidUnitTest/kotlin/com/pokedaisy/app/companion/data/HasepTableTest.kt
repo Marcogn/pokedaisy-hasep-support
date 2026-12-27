@@ -55,6 +55,17 @@ class HasepTableTest {
         assertEquals(false, s.has("gEnemyParty"))
     }
 
+    /** The names in Hasep's src/data/items.h, at the ids its enum gives them (2.0.6.PLUS.21). */
+    @Test
+    fun `every item Hasep appended has its name`() {
+        val appended = (901..908).map { itemNamesHasep[it] }
+        assertEquals(
+            listOf("SHINY GENOME", "CANDY JAR", "TcloneR", "RIDE CAPSULE", "UNMELTING ICE", "GRAVE TAG", "WORN BELT", "FIRST SCALE"),
+            appended,
+        )
+        assertEquals("AZURE FLUTE", itemNamesHasep[900])
+    }
+
     @Test
     fun `a newer layout or format, or no table, is refused`() {
         val names = mapOf("gPlayerParty" to 0x020347DCL)
