@@ -8,9 +8,9 @@ name: Windows
 on:
   push:
     branches: [main, dev]
-    paths: ['windows/**', 'linux/**', 'libretro/**', '3ds/core/**', '3ds/desktop/pd_png.*', 'app/src/main/cpp/**', 'shared/src/commonMain/cpp/**', 'third_party/mgba', 'third_party/armgba', 'third_party/melonds', 'third_party/zlib', 'third_party/dsperate-lr', 'third_party/patches/**', '.github/workflows/windows.yml']
+    paths: ['windows/**', 'linux/**', 'libretro/**', '3ds/core/**', '3ds/desktop/pd_png.*', 'app/src/main/cpp/**', 'shared/src/commonMain/cpp/**', 'third_party/mgba', 'third_party/armgba', 'third_party/melonds', 'third_party/zlib', 'third_party/dsperate-lr', 'third_party/rcheevos', 'third_party/patches/**', 'scripts/ci/windows.sh', '.github/workflows/windows.yml']
   pull_request:
-    paths: ['windows/**', 'linux/**', 'libretro/**', '3ds/core/**', '3ds/desktop/pd_png.*', 'app/src/main/cpp/**', 'shared/src/commonMain/cpp/**', 'third_party/mgba', 'third_party/armgba', 'third_party/melonds', 'third_party/zlib', 'third_party/dsperate-lr', 'third_party/patches/**', '.github/workflows/windows.yml']
+    paths: ['windows/**', 'linux/**', 'libretro/**', '3ds/core/**', '3ds/desktop/pd_png.*', 'app/src/main/cpp/**', 'shared/src/commonMain/cpp/**', 'third_party/mgba', 'third_party/armgba', 'third_party/melonds', 'third_party/zlib', 'third_party/dsperate-lr', 'third_party/rcheevos', 'third_party/patches/**', 'scripts/ci/windows.sh', '.github/workflows/windows.yml']
   workflow_dispatch:
     inputs:
       tag:
@@ -43,7 +43,7 @@ jobs:
     steps:
       - name: Toolchain
         run: >-
-          dnf install -y -q mingw64-gcc mingw64-gcc-c++ mingw64-SDL2 mingw64-zlib mingw64-winpthreads-static
+          dnf install -y -q mingw64-gcc mingw64-gcc-c++ mingw64-SDL2 mingw64-zlib mingw64-zlib-static mingw64-winpthreads-static
           cmake make ninja-build python3 git zip gh && dnf clean all
 
       # The source: the release's tag, else this commit.
@@ -54,24 +54,11 @@ jobs:
       - name: Submodules
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git submodule update --init third_party/mgba third_party/armgba third_party/zlib third_party/melonds third_party/dsperate-lr
+          git submodule update --init third_party/mgba third_party/armgba third_party/zlib third_party/melonds third_party/dsperate-lr third_party/rcheevos
 
-      - name: Build the cores and the host
-        run: |
-          tc=-DCMAKE_TOOLCHAIN_FILE=/usr/share/mingw/toolchain-mingw64.cmake
-          b=build/win
-          cmake -G Ninja -S libretro -B $b/gbc $tc -DCMAKE_BUILD_TYPE=Release
-          cmake --build $b/gbc --target pokedaisy_gbc_libretro
-          # armGBA's x64 recompiler emits SysV code, which crashes on Win64: its interpreter (windows/CMakeLists.txt).
-          cmake -G Ninja -S libretro/armgba -B $b/gba $tc -DCMAKE_BUILD_TYPE=Release -DARMGBA_JIT=OFF
-          cmake --build $b/gba --target pokedaisy_gba_libretro
-          cmake -G Ninja -S windows/ds-core -B $b/ds $tc -DCMAKE_BUILD_TYPE=Release
-          cmake --build $b/ds --target pokedaisy_ds_libretro
-          cmake -G Ninja -S windows -B $b/host $tc -DCMAKE_BUILD_TYPE=Release
-          cmake --build $b/host --target PokeDaisy
-
-      - name: Zip
-        run: windows/package.sh build/win out
+      # Upstream's own steps (its GitLab job runs the same script). Without the Azahar submodule it leaves the 3DS core out.
+      - name: Build the cores and the host, and zip them
+        run: scripts/ci/windows.sh build/win out
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

@@ -26,6 +26,9 @@ class HasepSymbols(private val values: Map<String, Long>, val layoutVersion: Int
         const val LAYOUT_VERSION = 1
         /** The header sits right after the RHH header; anything past this isn't the table. */
         const val SEARCH_BYTES = 0x1000
+        /** Its name in the library and on the site (GameTitles, compat.json's tableHacks), and the releases read. */
+        const val TITLE = "Hasep"
+        const val VERSIONS = "2.0.6.PLUS.11 and later"
         private const val ROM = 0x08000000L
 
         /** The table of the ROM read through [read], or null when there's none (any other ROM) or it isn't one this
@@ -60,10 +63,14 @@ class HasepSymbols(private val values: Map<String, Long>, val layoutVersion: Int
 /** The running ROM's table when it's Hasep (set by Poller.detect, cleared for any other ROM). */
 @Volatile var runningHasep: HasepSymbols? = null
 
-/** Heart and Soul's item names and the three Hasep appended after HnS's last (AZURE FLUTE, 900): its
- * include/constants/items.h, appended on purpose so no other id moved. */
+/** Heart and Soul's item names and the ones Hasep appended after HnS's last (AZURE FLUTE, 900): its
+ * include/constants/items.h, appended on purpose so no other id moved. 904 is from 2.0.6.PLUS.15, 905 to 908 from
+ * PLUS.20; an older release never shows them. */
 val itemNamesHasep: Map<Int, String> by lazy {
-    itemNamesHns + mapOf(901 to "SHINY GENOME", 902 to "CANDY JAR", 903 to "TcloneR")
+    itemNamesHns + mapOf(
+        901 to "SHINY GENOME", 902 to "CANDY JAR", 903 to "TcloneR", 904 to "RIDE CAPSULE",
+        905 to "UNMELTING ICE", 906 to "GRAVE TAG", 907 to "WORN BELT", 908 to "FIRST SCALE",
+    )
 }
 
 /** CRC32 of the 32 bytes at [fn] (Thumb bit cleared), as the field tools check them. */
@@ -106,6 +113,13 @@ fun hasepConfig(s: HasepSymbols, read: (Long, Int) -> ByteArray): NativeConfig {
         actionCursor = s["gActionSelectionCursor"],
         moveCursor = s["gMoveSelectionCursor"],
         partyMenu = s["gPartyMenu"],
+        // Heart and Soul's own addresses for what the table doesn't name (yet): off rather than read at 2.0.6's places.
+        // The FOE TEAM's two come from the table where it has them (gEnemyParty, from 2.0.6.PLUS.11).
+        enemyParty = 0,
+        battlerPartyIndexes = 0,
+        summaryScreen = 0,
+        moveToLearn = 0,
+        summaryMainCb = 0,
         pokedex = POKEDEX_HEART_AND_SOUL.copy(
             speciesInfo = species,
             abilityNames = s["gAbilitiesInfo"],
@@ -115,6 +129,8 @@ fun hasepConfig(s: HasepSymbols, read: (Long, Int) -> ByteArray): NativeConfig {
             trainers = s["gTrainers[DIFFICULTY_NORMAL]"],
             wildHeaders = s["gWildMonHeaders"],
             mapGroups = s["gMapGroups"],
+            // Its clock from its own table (Heart and Soul's address is another build's); without it HERE shows the day.
+            timeOfDayWild = if (s.has("gLocalTime")) TimeOfDayWild.HEART_AND_SOUL.copy(hourAddr = s["gLocalTime"] + 2) else null,
         ),
         fieldItems = hasepFieldItems(s, read),
     ).let { c ->
@@ -141,9 +157,12 @@ fun hasepFieldItems(s: HasepSymbols, read: (Long, Int) -> ByteArray): FieldItemF
     val scratch = s["gHasepAppScratch"]
     val fns = listOf("VarGet", "VarSet", "CheckBagHasItem", "RemoveBagItem", "ArePlayerFieldControlsLocked").map(s::code)
     val partyFns = listOf("GetMonData3", "SetMonData", "AddBagItem").map(s::code)
+    // Heart and Soul's medicine / GIVE / TAKE run ExecuteTableBasedItemEffect and the use routines at 2.0.6's
+    // addresses, which the table doesn't name: Hasep keeps the bag to the Repels (bagActions off, as HnS had it).
     val party = base.party?.copy(
         getMonData = partyFns[0], setMonData = partyFns[1], addBagItem = partyFns[2],
         party = s["gPlayerParty"], partyCount = s["gPlayerPartyCount"], scratch = scratch,
+        itemEffect = 0, itemCount = 0, unholdablePockets = emptySet(), useFuncs = emptySet(),
         codeCrcs = partyFns.map { crc(read, it) },
     )
     val pc = base.pc?.copy(
@@ -175,6 +194,7 @@ fun hasepFieldItems(s: HasepSymbols, read: (Long, Int) -> ByteArray): FieldItemF
         flyFns.copy(codeCrcs = flyFns.functions.map { crc(read, it) })
     }
     return base.copy(
+        bagActions = false,
         varGet = fns[0], varSet = fns[1], checkBagHasItem = fns[2], removeBagItem = fns[3], fieldControlsLocked = fns[4],
         repelVar = s["VAR_REPEL_STEP_COUNT"].toInt(),
         // The Repels from the bag, SoulGold's way (bagActions stays false): expansion's ids and Lure bit, the steps at
@@ -185,15 +205,11 @@ fun hasepFieldItems(s: HasepSymbols, read: (Long, Int) -> ByteArray): FieldItemF
         itemParamOffset = ITEM_HOLD_EFFECT_PARAM,
         items = s["gItemsInfo"],
         codeCrcs = fns.map { crc(read, it) },
-        // PokeDaisy 1.7.0 turned USE / GIVE / TAKE on for Heart and Soul 2.0.6 (bagActions, its party's itemEffect /
-        // useFuncs at 2.0.6's addresses, which Hasep moves and whose names its table doesn't carry yet): off here until
-        // they come from the table and are checked headless on a Hasep build.
-        bagActions = false,
         party = party,
         pc = pc,
         fly = fly,
-        // FREE FLIGHT / the scenic FLY (PokeDaisy 1.6.0): Heart and Soul's record is at 2.0.6's fixed addresses, which
-        // Hasep moves, so only from a table that carries them (PLUS.12 on); none before, and FLY is the game's own warp.
+        // FREE FLIGHT / the scenic FLY: Heart and Soul's record is at 2.0.6's fixed addresses, which Hasep moves, so only
+        // from a table that carries them (PLUS.12 on); none before, and FLY is the game's own warp.
         flight = hasepFlight(s, read),
     )
 }

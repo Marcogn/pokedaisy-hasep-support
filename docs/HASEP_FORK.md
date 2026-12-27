@@ -3,9 +3,11 @@
 Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com (source: https://gitlab.com/pokedaisy/pokedaisy; it was
 https://github.com/lidor30/pokedaisy until that GitHub account was suspended, 2026-11-26)
 
-This fork adds support for Hasep (Marcogn/pokehns-expansion-plus), a fork of Pokémon Heart and Soul. Everything else
-is PokeDaisy's, merged in as upstream releases. Keep the fork's own changes small and in their own files, so the merges
-stay mechanical.
+This fork added support for Hasep (Marcogn/pokehns-expansion-plus), a fork of Pokémon Heart and Soul. **PokeDaisy has read
+Hasep by itself since 1.7.1**: the fork's code was merged upstream on 2026-12-02 (`Hasep.kt`, its hooks, tests and notes), and
+the two apps read it alike. What's left here is a build of its own (its name, version and updates) and a place to try Hasep's
+next names before they go upstream. Everything is PokeDaisy's, merged in as upstream releases. Keep the fork's own changes
+small, so the merges stay mechanical; a change to Hasep's support is worth sending upstream.
 
 ## Why a table in the ROM
 
@@ -24,24 +26,17 @@ field tools, with the addresses swapped. A ROM with a newer layout or format tha
 
 | Where | What |
 | --- | --- |
-| `shared/.../companion/data/Hasep.kt` | the table's parser, the config (`hasepConfig`), field items / PC / FLY (`hasepFieldItems`), FREE FLIGHT / the scenic FLY / FLY ON (`hasepFlight`), FLASH (`hasepFlash`) |
-| `shared/.../companion/data/Poller.kt` | `detect`: a large BPEE ROM with the table is Hasep, before the SHA-1 list; `runningHasep` cleared for any other ROM; `knownShinyTarget` reads Hasep's species as National Dex ids |
-| `shared/.../companion/data/Flash.kt` | `flashCandidatesFor`: Hasep's FLASH |
-| `shared/.../companion/data/MonArt.kt` | the follower art: gSpeciesInfo from the table |
-| `shared-ui/.../BattleInputController.kt` | the battle POKéMON switch: gPartyMenu / gPlayerParty from the table |
-| `shared/src/commonMain/cpp/pk_wide.c` | `playerAvatar`: HnS / Hasep keep gPlayerAvatar 0x30 before gObjectEvents (bike / surf, AUTO-RUN) |
-| `shared/.../companion/data/WideTables.kt` | EXPAND and the field reads: Hasep's row (`hasepWideRow`) handed to pk_wide.c under the ROM's CRC (`resolve`'s `hasepRow`) |
-| `shared/.../companion/data/RomSupportClassifier.kt` | `isSupported`: a large BPEE ROM with the table is supported (the library, every host) |
 | `AppUpdater.kt`, `AppUpdate.kt` | updates from this fork's releases; a notice once per new upstream release |
 | `app/build.gradle.kts`, `strings.xml` | `applicationId` `com.pokedaisy.hasep`, version `<upstream>.<n>`, name "PokeDaisy Hasep"; `n3dsDownload` off by default (below) |
-| `shared/.../companion/data/Gen3Mon.kt`, `shared/.../companion/data/NativeReader.kt` | `decodeBoxMon` takes the stat formula (`gen3Stats` by default); `readPcBoxes` passes `hasepArceusStats` while Hasep's ARCEUS FORMULAS is on, and keeps that in its cache key |
-| `shared/.../companion/data/ActiveTables.kt` | the three item names Hasep appended (`itemNamesHasep`, ids 901 to 903) |
+| `shared/.../companion/data/Hasep.kt` | upstream's, plus the names of the items Hasep appended after 903 (`itemNamesHasep`, `HasepTableTest`) |
 | `shared-ui/.../companion/WhatsNew.kt` | the fork's own release notes, newest first |
-| `.github/workflows/release.yml` | a Run workflow button that tags `main` as `v<versionName>` (job `tag`) |
-| `NOTICE`, `README.md`, docs/manual, `docs/ROM_FEATURES.md`, `website/src/data/compat.json` | the modification notice, Hasep's rows |
-| `shared/src/androidUnitTest/.../HasepTest.kt`, `test-fixtures/hasep/fixtures/hasep*/` | the table, a new game, wild and trainer battles read through it (`shared/`, so it can't use the app's classes) |
-| `shared/build.gradle.kts`, `app/build.gradle.kts` (its test resources), `scripts/check_no_fixtures.py` | `test-fixtures/hasep/` on the shared and app tests' resources; the fixture check lets those dumps stay tracked |
-| `app/src/test/.../app/HasepLibraryTest.kt` | the library takes a Hasep ROM as supported (`CompanionSupport`, an app class) |
+| `.github/` | a Run workflow button that tags `main` as `v<versionName>` (job `tag`), the platforms and numbers below |
+| `NOTICE`, `README.md`, `CLAUDE.md` | the modification notice and the fork's section |
+| `test-fixtures/hasep/fixtures/hasep*/`, `shared/build.gradle.kts`, `app/build.gradle.kts` (test resources), `scripts/check_no_fixtures.py` | the dumps `HasepTest` reads, tracked here; the fixture check lets them through |
+
+Upstream's now, so take its side in a merge: Hasep's hooks in Poller, Flash, MonArt, BattleInputController, `pk_wide.c`,
+WideTables, RomSupportClassifier, Gen3Mon, NativeReader and ActiveTables, `HasepTest` / `HasepTableTest` / `HasepLibraryTest`,
+Hasep's rows in docs/ROM_FEATURES.md, the manual, `support/` and compat.json. How they work is below.
 
 `shared/...` is `shared/src/commonMain/kotlin/com/pokedaisy/app` (PokeDaisy 1.7.0 moved the companion's data there; `shared-ui/...`
 likewise). `companion/data` (so `Hasep.kt`) is also built by the `shared/` Kotlin Multiplatform module for iOS (PokeDaisy 1.6.0):
@@ -85,10 +80,10 @@ the one folder the check lets through. A new Hasep fixture goes there.
 Upstream runs its CI on its own machine (GitLab); the fork's runs on GitHub's, which are slower. Two numbers differ there, in
 `.github/workflows/ci.yml` only:
 
-- **Stress**: the average time per tab switch may be 800 ms (`-PstressMsPerSwitch=800`, read by `ui-preview/src/render/Stress.kt`;
-  400 without it, upstream's). PokeDaisy 1.7.0's companion takes ~480-570 ms there (~80 ms before 1.7.0). The memory and leak
-  budgets are upstream's.
-- **Co-op relay**: the deploy job runs only where `vars.GCP_WIF_PROVIDER` is set (upstream's relay server; the fork has none).
+- **Stress**: the average time per tab switch may be 1400 ms (`-PstressMsPerSwitch=1400`, read by
+  `ui-preview/src/render/Stress.kt`; 400 without it, upstream's). PokeDaisy 1.7.2's companion takes ~760-1030 ms there: its
+  redesign (`289b856f0`) draws about half as much again (it was ~270-570 ms, budget 800), and ~95% of the time is Skia drawing
+  in software, without a GPU. The memory and leak budgets are upstream's.
 - **Shared code for iOS**: 120 minutes instead of 60 (1.7.0's native build took it past an hour; ~24 min before).
 
 ### Platforms
@@ -99,7 +94,9 @@ are left out of its GitHub workflows, the code stays as upstream's so merges sta
 - `release.yml`: no `ios`, `linux` or `linux-attach` job. A release's draft holds the APK, the 3DS app and its QR code
   and the Windows zip.
 - `ci.yml`: no `ios-shared` or `ios-app` job.
-- Removed: `linux.yml`, `libretro.yml`, `linux-ds-experiment.yml`, `ios-release.yml`, `nightly.yml` (it called upstream's workflows on the suspended `lidor30` account and failed every night). A merge where upstream changed one
+- `windows.yml` runs upstream's `scripts/ci/windows.sh`, with the submodules of upstream's GitLab job but Azahar: the fork's
+  Windows zip has no 3DS games. A merge that adds a submodule to that job (`.gitlab-ci.yml`, `windows`) needs it here too.
+- Removed: `linux.yml`, `coop-relay.yml` (upstream moved the relay to a private repo), `libretro.yml`, `linux-ds-experiment.yml`, `ios-release.yml`, `nightly.yml` (it called upstream's workflows on the suspended `lidor30` account and failed every night). A merge where upstream changed one
   of them conflicts (modified upstream, deleted here): keep them deleted (`git rm`).
 
 ### 3DS games' core
@@ -114,6 +111,10 @@ wrapper check, which its SDL copy's sample wrapper would fail), installs CMake 3
 `lib/arm64-v8a/libpk_n3ds.so` (Azahar is arm64 only: a 32-bit device has no 3DS games). The publish job's timeout is 150 min.
 CI's unit tests and debug build stay without n3ds (`-Ppokedaisy.n3ds=false`, upstream's GitHub CI did the same): Azahar
 is built only by a release, or `.github/workflows/release-dry-run.yml` (unsigned, on a PR touching the build or Azahar, or by hand; the Nightly that did it is off in the fork).
+
+PokeDaisy 1.7.2 added a second 3DS core, AZAHAR RF (`third_party/azahar-rf`, `libpk_n3ds_rf.so`), always downloaded from
+`pokedaisy.com`. The fork leaves it out: releases pass `-Ppokedaisy.n3dsRf=false`, and the workflows check submodules out with
+`-c submodule.third_party/azahar-rf.update=none`. The fork's WHAT'S NEW doesn't mention it.
 
 ## Versions
 
@@ -140,7 +141,7 @@ git merge v<PokeDaisy version>   # a release tag, not main: main may hold unrele
 make gamedata && make test-quick
 ```
 
-PokeDaisy's release tags on GitLab are rewritten histories without the old fixtures (CLAUDE.md: "The release tags are single
+1.7.2.4 merged plainly (a full clone finds the common history). If a tag doesn't: PokeDaisy's release tags on GitLab were rewritten histories without the old fixtures (CLAUDE.md: "The release tags are single
 commits without the old fixtures"), so a tag may share no commit with the fork. Then merge against the commit in the new
 tag's history whose tree is the last merged release's (fixtures aside) - for 1.7.0 that was `f0fdb7df0`, GitLab's 1.6.2.2 -
 by grafting it onto the fork's last merged upstream commit for the merge only:
