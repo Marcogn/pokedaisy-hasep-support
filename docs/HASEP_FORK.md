@@ -80,9 +80,10 @@ the one folder the check lets through. A new Hasep fixture goes there.
 Upstream runs its CI on its own machine (GitLab); the fork's runs on GitHub's, which are slower. Two numbers differ there, in
 `.github/workflows/ci.yml` only:
 
-- **Stress**: the average time per tab switch may be 800 ms (`-PstressMsPerSwitch=800`, read by `ui-preview/src/render/Stress.kt`;
-  400 without it, upstream's). PokeDaisy 1.7.0's companion takes ~480-570 ms there (~80 ms before 1.7.0). The memory and leak
-  budgets are upstream's.
+- **Stress**: the average time per tab switch may be 1400 ms (`-PstressMsPerSwitch=1400`, read by
+  `ui-preview/src/render/Stress.kt`; 400 without it, upstream's). PokeDaisy 1.7.2's companion takes ~760-1030 ms there: its
+  redesign (`289b856f0`) draws about half as much again (it was ~270-570 ms, budget 800), and ~95% of the time is Skia drawing
+  in software, without a GPU. The memory and leak budgets are upstream's.
 - **Shared code for iOS**: 120 minutes instead of 60 (1.7.0's native build took it past an hour; ~24 min before).
 
 ### Platforms
