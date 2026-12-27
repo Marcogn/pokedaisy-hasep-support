@@ -12,13 +12,15 @@ class HasepTest {
     @Before fun setGame() { activeGame = GameKind.HEART_AND_SOUL }
     @After fun resetGame() { activeGame = GameKind.FIRERED }
 
-    private val head: ByteArray = javaClass.classLoader!!.getResourceAsStream("fixtures/hasep/rom_head.bin")!!.readBytes()
+    private val head: ByteArray by lazy { FixtureMemoryReader.bytes("hasep/rom_head.bin") }
 
     /** The fixture's ROM head; the rest of the ROM (code for the CRCs) reads as zeros. */
-    private val rom = { addr: Long, len: Int ->
+    // The capture is loaded before HasepSymbols.parse sees the reader: parse's runCatching would swallow the test's
+    // skip when the capture isn't there, and the test would fail on a null table instead of skipping.
+    private val rom get() = head.let { _ -> { addr: Long, len: Int ->
         val off = (addr - 0x08000000L).toInt()
         ByteArray(len) { i -> head.getOrElse(off + i) { 0 } }
-    }
+    } }
 
     @Test
     fun `the table parses and names what the configs need`() {
@@ -81,11 +83,12 @@ class HasepTest {
 }
 
 class HasepBattleTest {
-    private val head: ByteArray = javaClass.classLoader!!.getResourceAsStream("fixtures/hasep/rom_head.bin")!!.readBytes()
-    private val rom = { addr: Long, len: Int ->
+    private val head: ByteArray by lazy { FixtureMemoryReader.bytes("hasep/rom_head.bin") }
+    // Loaded before parse sees the reader (see HasepTest).
+    private val rom get() = head.let { _ -> { addr: Long, len: Int ->
         val off = (addr - 0x08000000L).toInt()
         ByteArray(len) { i -> head.getOrElse(off + i) { 0 } }
-    }
+    } }
 
     @Test
     fun `a trainer battle decodes through the table`() {
@@ -117,11 +120,12 @@ class HasepBattleTest {
 
 /** SHINY ODDS and the FOE TEAM on a Hasep build whose table has gEnemyParty (2.0.6.PLUS.11 on). */
 class HasepShinyTest {
-    private val head: ByteArray = javaClass.classLoader!!.getResourceAsStream("fixtures/hasep_wild/rom_head.bin")!!.readBytes()
-    private val rom = { addr: Long, len: Int ->
+    private val head: ByteArray by lazy { FixtureMemoryReader.bytes("hasep_wild/rom_head.bin") }
+    // Loaded before parse sees the reader (see HasepTest).
+    private val rom get() = head.let { _ -> { addr: Long, len: Int ->
         val off = (addr - 0x08000000L).toInt()
         ByteArray(len) { i -> head.getOrElse(off + i) { 0 } }
-    }
+    } }
 
     private class Ram(src: MemoryReader) {
         val ewram: ByteArray = src.readCoreMemory(0x02000000L, 0x40000)
@@ -145,11 +149,7 @@ class HasepShinyTest {
         assertEquals(25, before.species and 0x7FF)   // species:11 | teraType:5
         // Odds of 1 in 1, so the roll always rewrites; two frames, as on the device.
         val roller = ShinyOdds.Roller(target, kotlin.random.Random(1))
-        val pokes = StringBuilder()
-        val writer = { a: Long, bytes: ByteArray ->
-            for (i in bytes.indices) pokes.append("poke8 0x%08X 0x%02X\n".format(a + i, bytes[i].toInt() and 0xFF))
-            ram.write(a, bytes); true
-        }
+        val writer = { a: Long, bytes: ByteArray -> ram.write(a, bytes); true }
         roller.tick(1, ram::read, writer)
         roller.tick(1, ram::read, writer)
         val after = com.pokedaisy.app.companion.data.save.Gen3BoxMon.read(ram.read(target.enemyParty, 80), 0)
@@ -158,17 +158,16 @@ class HasepShinyTest {
         val shinyValue = ((after.otId ushr 16) xor (after.otId and 0xFFFF) xor (after.personality ushr 16) xor (after.personality and 0xFFFF))
         assertEquals(true, shinyValue < 8)
         assertEquals(before.personality % 25, after.personality % 25)   // the nature kept
-        // For the headless check: these pokes, then the game's own GetMonData(foe, MON_DATA_IS_SHINY).
-        java.io.File("build/hasep-shiny-pokes.txt").writeText(pokes.toString())
     }
 }
 
 class HasepFoeTeamTest {
-    private val head: ByteArray = javaClass.classLoader!!.getResourceAsStream("fixtures/hasep_wild/rom_head.bin")!!.readBytes()
-    private val rom = { addr: Long, len: Int ->
+    private val head: ByteArray by lazy { FixtureMemoryReader.bytes("hasep_wild/rom_head.bin") }
+    // Loaded before parse sees the reader (see HasepTest).
+    private val rom get() = head.let { _ -> { addr: Long, len: Int ->
         val off = (addr - 0x08000000L).toInt()
         ByteArray(len) { i -> head.getOrElse(off + i) { 0 } }
-    }
+    } }
 
     @Before fun setGame() { activeGame = GameKind.HEART_AND_SOUL }
     @After fun resetGame() { activeGame = GameKind.FIRERED }
@@ -186,11 +185,12 @@ class HasepFoeTeamTest {
 }
 
 class HasepRepelTest {
-    private val head: ByteArray = javaClass.classLoader!!.getResourceAsStream("fixtures/hasep_wild/rom_head.bin")!!.readBytes()
-    private val rom = { addr: Long, len: Int ->
+    private val head: ByteArray by lazy { FixtureMemoryReader.bytes("hasep_wild/rom_head.bin") }
+    // Loaded before parse sees the reader (see HasepTest).
+    private val rom get() = head.let { _ -> { addr: Long, len: Int ->
         val off = (addr - 0x08000000L).toInt()
         ByteArray(len) { i -> head.getOrElse(off + i) { 0 } }
-    }
+    } }
 
     @Test
     fun `the bag offers the Repels, and nothing else`() {
@@ -216,11 +216,12 @@ class HasepRepelTest {
  * no flight there - never Heart and Soul's own record, whose addresses are 2.0.6's - and FLY keeps the game's warp. Flown
  * headless on a PLUS.12 build: docs/ROM_FEATURES.md's note H. */
 class HasepFlightTest {
-    private val head: ByteArray = javaClass.classLoader!!.getResourceAsStream("fixtures/hasep_wild/rom_head.bin")!!.readBytes()
-    private val rom = { addr: Long, len: Int ->
+    private val head: ByteArray by lazy { FixtureMemoryReader.bytes("hasep_wild/rom_head.bin") }
+    // Loaded before parse sees the reader (see HasepTest).
+    private val rom get() = head.let { _ -> { addr: Long, len: Int ->
         val off = (addr - 0x08000000L).toInt()
         ByteArray(len) { i -> head.getOrElse(off + i) { 0 } }
-    }
+    } }
 
     @Test
     fun `a table without the flight names has no flight`() {
