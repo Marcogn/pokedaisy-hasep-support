@@ -41,6 +41,7 @@ class N3dsStickScreenshotTest {
     @Test fun stickConsole() = paparazzi.snapshot { Pad(TouchControlsStyle(n3dsPad = N3dsPad.STICK, look = TouchLook.CONSOLE), push = 0f to -1f) }
     @Test fun bothUpright() {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5)
+        installTestHosts(paparazzi.context) // the new session's: a GC can take the old one, and its assets with it
         paparazzi.snapshot { Pad(TouchControlsStyle(n3dsPad = N3dsPad.BOTH), portrait = true) }
     }
 
