@@ -53,6 +53,8 @@ class HasepPlus22Test {
         assertEquals(4, party.useFuncs.size)
         assertTrue(party.useFuncs.all { it and 1L == 0L })
         assertEquals(party.functions.size, party.codeCrcs.size)
+        assertEquals(s["gSpeciesInfo"] + 0xAC, party.formChanges)
+        assertEquals(0x10C, party.speciesStride)
         // GetMonData's ids: Hasep's, one past Heart and Soul's.
         assertEquals(listOf(19, 20, 21, 55), listOf(party.speciesField, party.heldItemField, party.move1Field, party.isEggField))
         assertEquals(s.code("GetEvolutionTargetSpecies"), fns.tradeEvo!!.getEvolutionTarget)

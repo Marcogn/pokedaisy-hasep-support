@@ -124,3 +124,15 @@ default = 0
 kotlin = 'Int?'
 type = 'int'
 default = 'none'
+
+# Expansion's gSpeciesInfo[0].formChangeTable, and the species' stride: the Pokémon whose form follows the item they
+# hold, which GIVE and TAKE leave to the game's menu (changesForm). 0 = not known: nothing is held back.
+[field.formChanges]
+kotlin = 'Long'
+type = 'long'
+default = 0
+
+[field.speciesStride]
+kotlin = 'Int'
+type = 'int'
+default = 0

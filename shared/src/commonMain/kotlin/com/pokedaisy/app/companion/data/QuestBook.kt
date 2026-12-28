@@ -37,6 +37,12 @@ object QuestBook {
     private var infoTable: MissionTable? = null
     private var infos: List<Info> = emptyList()
 
+    /** Another ROM may be running: two builds of a hack can have their tables at the same addresses and their words moved. */
+    fun clear() = synchronized(lock) {
+        lastTable = null; lastRaw = null; lastLog = null
+        infoTable = null; infos = emptyList()
+    }
+
     private class Info(val name: Long, val subs: List<Sub>, val ownPlaces: Boolean)
     private class Sub(val name: Long, val desc: Long, val map: Long, val hint: Long)
 

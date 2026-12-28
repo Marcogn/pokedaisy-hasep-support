@@ -79,6 +79,7 @@ private fun crc(read: (Long, Int) -> ByteArray, fn: Long): Long = crc32(read(fn 
 /** gSpeciesInfo / gItemsInfo field offsets, Heart and Soul 2.0.6's (the ROM asserts them). */
 private const val SPECIES_ICON_SPRITE = 0x6C
 private const val SPECIES_ICON_PAL_INDEX = 0x8E
+private const val SPECIES_FORM_CHANGES = 0xAC
 private const val ITEM_NAME = 0x14
 private const val ITEM_ICON_PIC = 0x24
 
@@ -239,6 +240,7 @@ fun hasepFieldItems(s: HasepSymbols, read: (Long, Int) -> ByteArray): FieldItemF
         useFuncs = if (bag) BAG_SYMBOLS.drop(1).map(s::code).toSet() else emptySet(),
         monFieldShift = move1 - VANILLA_MON_DATA_MOVE1, isEggFieldOverride = isEgg,
         codeCrcs = partyFns.filter { it != 0L }.map { crc(read, it) },
+        formChanges = s["gSpeciesInfo"] + SPECIES_FORM_CHANGES, speciesStride = SPECIES_INFO_SIZE,
     )
     val pc = base.pc?.copy(
         setupScript = s.code("ScriptContext_SetupScript"),

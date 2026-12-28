@@ -58,6 +58,8 @@ From Hasep 2.0.6.PLUS.22 the table also has (each one off with an older table, `
   training, the HP lost and the status it was put away with, a forced shininess, a nickname of 12. The stats follow Hasep's
   `CalculateMonStats`, ARCEUS FORMULAS and its same-base-stats challenge (`gHasepEqualizedBaseStat`) included: a new term
   there needs one in `readPcBoxes`. Look only: BoxSwap stays off.
+- **GIVE and TAKE** leave an item that changes the Pokémon's form (Arceus' Plates, Giratina's Griseous Core) to the game's menu, which changes the
+  form right after; `SetMonData` alone doesn't. `changesForm` reads each species' own table (`gSpeciesInfo` +0xAC).
 - **MISSIONS**: `QuestBook` reads the copy of the quest book the ROM keeps in RAM (its `include/hasep_app.h`). Most of the 54 quests
   work out their state in code, so the ROM does it over some frames, and leaves out what the book holds back: the app
   can't show a secret it never gets. `gHasepQuestsReady` is 0 until the first copy is done: about a second in the

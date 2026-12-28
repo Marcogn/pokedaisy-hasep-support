@@ -14,7 +14,11 @@ object RomMissionText {
     var source: MemoryReader? = null
     val reader: MemoryReader get() = source ?: PokedexSource.reader
 
-    fun clear() = cache.clear()
+    /** The ROM has changed: its words, and the quest book's pointers to them. */
+    fun clear() {
+        cache.clear()
+        QuestBook.clear()
+    }
 
     /** The text at [ptr] as one paragraph, or "" when there's none (no ROM, not text: a line the game builds in code). */
     fun text(ptr: Long, buffers: Map<Int, String> = emptyMap()): String {

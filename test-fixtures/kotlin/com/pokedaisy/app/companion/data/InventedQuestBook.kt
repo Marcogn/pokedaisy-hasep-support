@@ -1,13 +1,13 @@
 package com.pokedaisy.app.companion.data
 
 /** Hasep's quest book as its ROM keeps it for the app ([QuestBook]), with invented quests: no game's words, no ROM needed. Shared
- * by [QuestBookTest]'s kind of test and the previews, like [InventedMissions]. */
-class InventedQuestBook {
+ * by [QuestBookTest]'s kind of test and the previews, like [InventedMissions]. [textShift]: another build, its words moved. */
+class InventedQuestBook(textShift: Int = 0) {
     private val rom = 0x09E00000L
     private val ram = 0x02020000L
     private val romBytes = ByteArray(0x4000)
     private val ramBytes = ByteArray(0x1000)
-    private var text = rom + 0x2000
+    private var text = rom + 0x2000 + textShift
 
     val memory = object : MemoryReader {
         override fun readCoreMemory(addr: Long, size: Int): ByteArray {

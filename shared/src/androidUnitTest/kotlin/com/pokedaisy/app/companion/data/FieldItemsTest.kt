@@ -33,6 +33,8 @@ class FieldItemsTest {
         val party = mutableListOf<Mon>()
         var failSetMonData = false
         val ram = mutableMapOf<Long, Byte>()
+        /** ROM bytes other than 0. */
+        val rom = mutableMapOf<Long, Byte>()
         val calls = mutableListOf<Long>()
         val bagSnapshots = mutableListOf<Map<Int, Int>>()
 
@@ -109,7 +111,7 @@ class FieldItemsTest {
             }
             addr == p.partyCount -> byteArrayOf(party.size.toByte())
             addr == fns.items + 86L * fns.itemSize + fns.itemParamOff -> byteArrayOf(100)
-            addr >= 0x08000000L -> ByteArray(len)
+            addr >= 0x08000000L -> ByteArray(len) { rom[addr + it] ?: 0 }
             else -> ByteArray(len) { ram[addr + it] ?: 0 }
         }
 
@@ -366,6 +368,43 @@ class FieldItemsTest {
         assertEquals(ItemUseResult.FAILED, giveToMon(support(g), 200, PartyTarget(1, 0x222, 121, SlotVerdict.OK), false, g).result)
         assertEquals(121, g.party[1].held)
         assertEquals(1, g.bag[200])
+    }
+
+    /** FAKE_FNS on an expansion ROM: species 5's form follows item 206, and 7 on another method's entry. */
+    private fun formGame(): FakeGame {
+        val g = FakeGame(FAKE_FNS.copy(party = FAKE_FNS.party!!.copy(formChanges = 0x08500000L, speciesStride = 0x10C)))
+        fun halves(at: Long, vararg v: Int) = v.forEachIndexed { i, x ->
+            g.rom[at + 2 * i] = x.toByte(); g.rom[at + 2 * i + 1] = (x shr 8).toByte()
+        }
+        halves(0x08500000L + 5 * 0x10C, 0x0000, 0x0860)
+        halves(0x08600000L, 1, 5, 0, 0, 0, 0)     // held nothing (or anything else): species 5 itself
+        halves(0x0860000CL, 2, 9, 200, 0, 0, 0)   // not by holding
+        halves(0x08600018L, 1, 6, 206, 0, 0, 0)
+        halves(0x08600024L, 0)
+        halves(0x08600030L, 1, 6, 182, 0, 0, 0)   // past the end: another species' table
+        return g
+    }
+
+    @Test
+    fun `an item that changes the Pokemon's form is the game's to give and take`() {
+        val g = formGame()
+        g.bag[206] = 1; g.bag[200] = 1; g.bag[182] = 1
+        g.party += FakeGame.Mon(0x111, species = 5)
+        g.party += FakeGame.Mon(0x222, species = 5, held = 206)
+        g.party += FakeGame.Mon(0x333, species = 4, held = 206)
+        val bag = g.bag.toMap()
+        fun give(item: Int) = partyTargets(support(g), item, give = true, busy = false, g = g).targets.map { it.verdict }
+        assertEquals(listOf(SlotVerdict.CHANGES_FORM, SlotVerdict.HOLDS_IT, SlotVerdict.HOLDS_IT), give(206))
+        assertEquals(listOf(SlotVerdict.OK, SlotVerdict.CHANGES_FORM, SlotVerdict.OK), give(200))
+        assertEquals(listOf(SlotVerdict.OK, SlotVerdict.CHANGES_FORM, SlotVerdict.OK), give(182))
+        assertEquals(listOf(SlotVerdict.NO_EFFECT, SlotVerdict.CHANGES_FORM, SlotVerdict.OK), partyHeldItems(support(g), g).targets.map { it.verdict })
+        // Asked directly, nothing moves.
+        assertEquals(ItemUseResult.FAILED, giveToMon(support(g), 206, PartyTarget(0, 0x111, 0, SlotVerdict.OK), false, g).result)
+        assertEquals(ItemUseResult.FAILED, takeFromMon(support(g), PartyTarget(1, 0x222, 206, SlotVerdict.OK), false, g).result)
+        assertEquals(listOf(0, 206, 206), g.party.map { it.held })
+        assertEquals(bag, g.bag)
+        // Any other item is the bag's as ever.
+        assertEquals(ItemUseResult.GIVEN, giveToMon(support(g), 200, PartyTarget(0, 0x111, 0, SlotVerdict.OK), false, g).result)
     }
 
     // --- TAKE -----------------------------------------------------------------

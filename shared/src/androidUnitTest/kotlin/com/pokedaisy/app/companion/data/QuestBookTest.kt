@@ -74,6 +74,16 @@ class QuestBookTest {
     }
 
     @Test
+    fun `another build with the same table and its words moved is read again`() {
+        val names = read()!!.missions.map(::name)
+        val other = InventedQuestBook(textShift = 5)
+        assertEquals(book.table, other.table)
+        RomMissionText.source = other.memory
+        RomMissionText.clear()   // what the Poller does when the ROM changes
+        assertEquals(names, QuestBook.read(other.memory, other.table)!!.missions.map(::name))
+    }
+
+    @Test
     fun `the same book is the same log, a change isn't`() {
         val a = read()
         assertSame(a, read())

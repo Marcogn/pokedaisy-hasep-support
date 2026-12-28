@@ -157,6 +157,11 @@ data class PartyItemFns(
     /** Explicit MON_DATA_IS_EGG when extra fields were added between MON_DATA_SPECIES and MON_DATA_IS_EGG (Heart and
      * Soul: shift is +7 for SPECIES/HELD_ITEM/MOVE1/PP/MAIL, but POKERUS_STRAIN / POKERUS_DAYS_LEFT push IS_EGG to 54). */
     val isEggFieldOverride: Int? = null,
+    /** Expansion's gSpeciesInfo[0].formChangeTable, and the species' stride: the Pokémon whose form follows the item they
+     * hold. The party menu changes the form right after the item and SetMonData doesn't, so GIVE and TAKE of such an item
+     * stay the game's ([changesForm]), as Gen 5's Plates do (DsBag). 0 = not known: nothing is held back. */
+    val formChanges: Long = 0,
+    val speciesStride: Int = 0,
 ) {
     val functions get() = listOfNotNull(getMonData, setMonData, itemNoEffect, itemEffect, addBagItem).filter { it != 0L }
     val usable get() = medicine + ppOneMove + ppAllMoves
@@ -1527,7 +1532,7 @@ fun usableItems(fns: FieldItemFns, items: ByteArray): Set<Int> {
 
 /** Why a Pokémon can't be picked; [OK] = it can. */
 /** BAG_FULL: TAKE's - what it holds has no room in the bag ([partyHeldItems]). */
-enum class SlotVerdict { OK, NO_EFFECT, EGG, HOLDS_MAIL, HOLDS_IT, BAG_FULL }
+enum class SlotVerdict { OK, NO_EFFECT, EGG, HOLDS_MAIL, HOLDS_IT, BAG_FULL, CHANGES_FORM }
 
 /** One party slot as USE / GIVE sees it: the Pokémon ([personality], checked again before acting),
  * what it holds, and for a one-move item which moves the item would help. */
@@ -1604,6 +1609,27 @@ private fun PartyItemFns.mon(slot: Int) = (party + slot * monStride).toInt()
 private fun PartyItemFns.get(g: GameCalls, slot: Int, field: Int): Long =
     g.call(getMonData, mon(slot), field).also { if (it < 0) throw IllegalStateException("GetMonData didn't return") }
 
+/** Whether the Pokémon in [slot] would change form with [new] in place of [old] (0 = nothing held): one of the two is
+ * in its species' form changes by held item, struct FormChange { u16 method, target, params[4] } ended by method 0. */
+private fun PartyItemFns.changesForm(g: GameCalls, slot: Int, old: Int, new: Int): Boolean {
+    if (formChanges == 0L) return false
+    val table = u32le(g.read(formChanges + get(g, slot, speciesField) * speciesStride, 4), 0)
+    if (table !in 0x08000000L until 0x0A000000L) return false
+    for (i in 0 until FORM_CHANGES_MAX) {
+        val entry = g.read(table + i * FORM_CHANGE_SIZE, FORM_CHANGE_SIZE)
+        val method = u16le(entry, 0)
+        if (method == 0) return false
+        val item = u16le(entry, 4)
+        if (method == FORM_CHANGE_ITEM_HOLD && item != 0 && (item == old || item == new)) return true
+    }
+    return false
+}
+
+private const val FORM_CHANGE_SIZE = 12
+private const val FORM_CHANGE_ITEM_HOLD = 1
+/** Past any table's length (Hasep PLUS.22's longest is 35). */
+private const val FORM_CHANGES_MAX = 100
+
 /** Whether USE of [itemId] on [slot] would do something (move [move] for a PP item). */
 private fun PartyItemFns.helps(g: GameCalls, itemId: Int, slot: Int, move: Int): Boolean {
     if (itemId in hpEvItems && get(g, slot, speciesField) == shedinja.toLong()) return false
@@ -1637,6 +1663,7 @@ fun partyTargets(support: FieldItemSupport, itemId: Int, give: Boolean, busy: Bo
                 egg -> PartyTarget(slot, personality, held, SlotVerdict.EGG)
                 give && held in p.mail -> PartyTarget(slot, personality, held, SlotVerdict.HOLDS_MAIL)
                 give && held == itemId -> PartyTarget(slot, personality, held, SlotVerdict.HOLDS_IT)
+                give && p.changesForm(g, slot, held, itemId) -> PartyTarget(slot, personality, held, SlotVerdict.CHANGES_FORM)
                 give -> PartyTarget(slot, personality, held, SlotVerdict.OK)
                 itemId in p.ppOneMove -> {
                     val moves = (0 until 4).map { m -> p.get(g, slot, p.move1Field + m) != 0L && p.helps(g, itemId, slot, m) }
@@ -1690,6 +1717,7 @@ fun giveToMon(support: FieldItemSupport, itemId: Int, target: PartyTarget, busy:
     }.getOrElse { return ItemUseOutcome(ItemUseResult.FAILED) }
     if (old in p.mail) return ItemUseOutcome(ItemUseResult.FAILED)
     if (old == itemId) return ItemUseOutcome(ItemUseResult.NO_EFFECT)
+    if (runCatching { p.changesForm(g, slot, old, itemId) }.getOrDefault(true)) return ItemUseOutcome(ItemUseResult.FAILED)
     if (g.call(fns.removeBagItem, itemId, 1) != 1L) return ItemUseOutcome(ItemUseResult.NONE_LEFT)
     if (old != 0 && g.call(p.addBagItem, old, 1) != 1L) {
         g.call(p.addBagItem, itemId, 1)
@@ -1742,7 +1770,8 @@ private const val EWRAM_SIZE = 0x40000
 
 /**
  * What each party Pokémon holds, for TAKE: [PartyTarget.heldItem] with OK where it can be taken,
- * BAG_FULL where the bag has no room for it (the game's own check, undone: [bagHasRoom]), NO_EFFECT
+ * BAG_FULL where the bag has no room for it (the game's own check, undone: [bagHasRoom]), CHANGES_FORM where
+ * the game's menu has to take it ([changesForm]), NO_EFFECT
  * where there's nothing, HOLDS_MAIL / EGG. Changes nothing, so not gated on the field. Emu thread.
  */
 fun partyHeldItems(support: FieldItemSupport, g: GameCalls): PartyTargets {
@@ -1759,6 +1788,7 @@ fun partyHeldItems(support: FieldItemSupport, g: GameCalls): PartyTargets {
                     // Mail goes to the PC's mailbox, not the bag, so its room there is what matters.
                     if (support.mailbox != null && p.get(g, slot, p.mailField).toInt() in 0 until MAIL_COUNT) SlotVerdict.OK
                     else SlotVerdict.HOLDS_MAIL
+                p.changesForm(g, slot, held, 0) -> SlotVerdict.CHANGES_FORM
                 p.bagHasRoom(g, held) == false -> SlotVerdict.BAG_FULL
                 else -> SlotVerdict.OK
             }
@@ -1783,6 +1813,7 @@ fun takeFromMon(support: FieldItemSupport, target: PartyTarget, busy: Boolean, g
         val mailbox = support.mailbox ?: return ItemUseOutcome(ItemUseResult.FAILED)
         return takeMailToPc(p, mailbox, target.slot, held, g)
     }
+    if (runCatching { p.changesForm(g, target.slot, held, 0) }.getOrDefault(true)) return ItemUseOutcome(ItemUseResult.FAILED)
     if (g.call(p.addBagItem, held, 1) != 1L) return ItemUseOutcome(ItemUseResult.BAG_FULL, swapped = held)
     if (setHeldItem(p, g, target.slot, 0)) return ItemUseOutcome(ItemUseResult.TAKEN, swapped = held)
     g.call(fns.removeBagItem, held, 1)
