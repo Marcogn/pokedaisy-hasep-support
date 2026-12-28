@@ -62,3 +62,9 @@ default = 0
 kotlin = 'Int'
 type = 'int'
 default = { kotlin = 'PLAIN_BOX_IVS' }
+
+# Newer expansion's record in vanilla's encrypted 80 bytes (Hasep.kt sets it): no config in TOML has it.
+[field.expansionBox]
+kotlin = 'Boolean'
+type = 'bool'
+default = false

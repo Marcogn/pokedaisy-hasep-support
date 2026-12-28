@@ -370,6 +370,9 @@ fun decodeBoxMon(
     stats: (species: Int, base: IntArray, ivs: List<Int>, evs: List<Int>, nature: Int, level: Int) -> List<Int> = ::gen3Stats,
     // PLAIN: the IV word's place in the record's growth substruct ([PcStorageLayout.plainIvs]).
     plainIvs: Int = PLAIN_BOX_IVS,
+    // Newer expansion's box ([PcStorageLayout.expansionBox]): a Mint's nature, hyper training, the HP lost and the status
+    // it was put away with (nothing is healed there), a shininess forced by its own bit.
+    expansionBox: Boolean = false,
 ): Mon? {
     val dec = when (format) {
         BoxRecordFormat.ENCRYPTED -> if (raw.size < off + BOX_MON_SIZE) null else decryptGen3Substructs(raw, off)
@@ -386,20 +389,30 @@ fun decodeBoxMon(
     val rate = growthRate(species)?.takeIf { it in expTables.indices } ?: gen3GrowthRates.getOrNull(species)?.toInt()
     val level = boxMonLevel(expTables, rate, exp)
     val ivs = List(6) { ((dec.ivWord shr (5 * it)) and 0x1F).toInt() }
-    val nature = sheenNature(layout, dec.sheen) ?: (u32(raw, off) % 25).toInt()
+    val pidNature = (u32(raw, off) % 25).toInt()
+    val nature = sheenNature(layout, dec.sheen)
+        ?: if (expansionBox) (pidNature xor ((raw[off + 0x12].toInt() and 0xFF) ushr 3)).takeIf { it < 25 } ?: pidNature else pidNature
+    // A hyper trained stat counts as a perfect IV: the top bits of move 4 (HP, ATTACK) and of each PP (DEFENSE, SPEED,
+    // SP. ATK, SP. DEF).
+    val statIvs = if (!expansionBox) ivs else List(6) { s ->
+        val trained = if (s < 2) (dec.moves[3] shr (14 + s)) and 1 else (dec.pp[s - 2] shr 7) and 1
+        if (trained == 1) MAX_IV else ivs[s]
+    }
     // An egg's own stats at the level it hatches at (5 in Gen 3), so its STATS page can show what it will become.
-    val stats = baseStats(species)?.takeIf { it.size >= 6 }?.let { stats(species, it, ivs, dec.evs, nature, if (egg) 5 else level) }
+    val stats = baseStats(species)?.takeIf { it.size >= 6 }?.let { stats(species, it, statIvs, dec.evs, nature, if (egg) 5 else level) }
     val monStats = when {
         stats != null -> MonStats(ivs = ivs, evs = dec.evs, nature = nature, stats = stats, abilityNum = ((dec.ivWord shr 31) and 1L).toInt())
         egg -> MonStats(ivs = ivs, evs = dec.evs, nature = nature, stats = List(6) { 0 }, abilityNum = ((dec.ivWord shr 31) and 1L).toInt())
         else -> null
     }
+    val maxHp = stats?.get(STAT_HP) ?: 0
+    val hpLost = if (expansionBox) u16(raw, off + 0x1E) and 0x3FFF else 0
     return Mon(
         species = species,
         level = level,
-        hp = stats?.get(STAT_HP) ?: 0,
-        maxHp = stats?.get(STAT_HP) ?: 0,
-        status = 0,
+        hp = (maxHp - hpLost).coerceAtLeast(0),
+        maxHp = maxHp,
+        status = if (expansionBox) EXPANSION_BOX_STATUS.getOrElse((raw[off + 0x1B].toInt() and 0xFF) ushr 4) { 0L } else 0,
         moves = dec.moves,
         pp = dec.pp,
         exp = exp,
@@ -409,7 +422,7 @@ fun decodeBoxMon(
         nickname = gen3Nickname(raw, off, layout, dec.nicknameTail),
         shiny = layout.shinyBelow > 0 &&
             (shinyValue(u32(raw, off), u32(raw, off + 4)) < layout.shinyBelow) !=
-            (format == BoxRecordFormat.PLAIN && layout.shinyModifier > 0 && raw[off + layout.shinyModifier].toInt() and 0x40 != 0),
+            ((format == BoxRecordFormat.PLAIN || expansionBox) && layout.shinyModifier > 0 && raw[off + layout.shinyModifier].toInt() and 0x40 != 0),
     )
 }
 
@@ -472,11 +485,13 @@ private fun cfruBoxSubstructs(raw: ByteArray, off: Int, movePp: (Int) -> Int?): 
 }
 
 /** CalculateMonStats: HP, ATTACK, DEFENSE, SPEED, SP. ATK, SP. DEF from base stats, IVs, EVs, nature and level. */
-internal fun gen3Stats(species: Int, base: IntArray, ivs: List<Int>, evs: List<Int>, nature: Int, level: Int): List<Int> = List(6) { s ->
+internal fun gen3Stats(
+    species: Int, base: IntArray, ivs: List<Int>, evs: List<Int>, nature: Int, level: Int, shedinja: Int = SPECIES_SHEDINJA,
+): List<Int> = List(6) { s ->
     val n = (2 * base[s] + ivs[s] + evs[s] / 4) * level / 100
     if (s == STAT_HP) {
         // Shedinja's HP is always 1.
-        if (species == SPECIES_SHEDINJA) 1 else n + level + 10
+        if (species == shedinja) 1 else n + level + 10
     } else {
         val v = n + 5
         when (s) {
@@ -488,6 +503,12 @@ internal fun gen3Stats(species: Int, base: IntArray, ivs: List<Int>, evs: List<I
 }
 
 private const val SPECIES_SHEDINJA = 303
+/** Shedinja where species ids are the National Dex's (newer expansion: Heart and Soul, Hasep). */
+internal const val SPECIES_SHEDINJA_NATIONAL = 292
+
+/** Expansion's sCompressedStatuses, a box Pokémon's status in 4 bits: none, asleep (1 to 5 turns), PSN, BRN, FRZ, PAR, TOX,
+ * FROSTBITE, as status1 has them. */
+private val EXPANSION_BOX_STATUS = longArrayOf(0, 1, 2, 3, 4, 5, 1 shl 3, 1 shl 4, 1 shl 5, 1 shl 6, 1 shl 7, 1 shl 12)
 
 /** Gen 3's shiny value: the OT ID's and the personality's halves XORed together. */
 fun shinyValue(personality: Long, otId: Long): Int =

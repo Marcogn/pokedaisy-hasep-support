@@ -79,6 +79,7 @@ private fun crc(read: (Long, Int) -> ByteArray, fn: Long): Long = crc32(read(fn 
 /** gSpeciesInfo / gItemsInfo field offsets, Heart and Soul 2.0.6's (the ROM asserts them). */
 private const val SPECIES_ICON_SPRITE = 0x6C
 private const val SPECIES_ICON_PAL_INDEX = 0x8E
+private const val SPECIES_FORM_CHANGES = 0xAC
 private const val ITEM_NAME = 0x14
 private const val ITEM_ICON_PIC = 0x24
 
@@ -120,6 +121,8 @@ fun hasepConfig(s: HasepSymbols, read: (Long, Int) -> ByteArray): NativeConfig {
         summaryScreen = 0,
         moveToLearn = 0,
         summaryMainCb = 0,
+        // PLUS.22 on: nicknames of 12, the last two letters in the growth record.
+        partyMonLayout = HNS_PARTY_MON.copy(packedExpansionNickname = true),
         pokedex = POKEDEX_HEART_AND_SOUL.copy(
             speciesInfo = species,
             abilityNames = s["gAbilitiesInfo"],
@@ -144,26 +147,100 @@ fun hasepConfig(s: HasepSymbols, read: (Long, Int) -> ByteArray): NativeConfig {
             shinyBelow = s["SHINY_ODDS"].toInt(),
             partyMonLayout = c.partyMonLayout.copy(shinyModifier = BOX_MON_SHINY_MODIFIER),
         )
-    }
+    }.let { c ->
+        // PLUS.22 on: the move being learned. The offsets into the summary's struct are the table's, not Heart and Soul's
+        // (Hasep's struct is 0x800 bytes shorter before them).
+        if (SUMMARY_SYMBOLS.any { !s.has(it) }) c else c.copy(
+            summaryScreen = s["sMonSummaryScreen"],
+            moveToLearn = s["gMoveToLearn"],
+            summaryMainCb = s["SummaryScreen_MainCB2"],
+            summaryModeOff = s["SUMMARY_MODE_OFFSET"],
+            summaryCurMonOff = s["SUMMARY_MON_INDEX_OFFSET"],
+            summaryNewMoveOff = s["SUMMARY_NEW_MOVE_OFFSET"],
+        )
+    }.let { c ->
+        // PLUS.22 on: the PC. Base stats and growth rates from the game's own table.
+        if (!s.has("gPokemonStoragePtr") || !s.has("gHasepEqualizedBaseStat")) c else c.copy(
+            pokemonStoragePtr = s["gPokemonStoragePtr"],
+            pcStorage = PcStorageLayout(
+                expansionSpecies = PcSpeciesInfo(species, SPECIES_INFO_SIZE, s["NUM_SPECIES"].toInt()), expansionBox = true,
+            ),
+        )
+    }.copy(missions = hasepMissions(s))
 }
+
+private val SUMMARY_SYMBOLS = listOf(
+    "sMonSummaryScreen", "gMoveToLearn", "SummaryScreen_MainCB2", "SUMMARY_MODE_OFFSET", "SUMMARY_MON_INDEX_OFFSET",
+    "SUMMARY_NEW_MOVE_OFFSET",
+)
+private const val SPECIES_INFO_SIZE = 0x10C
+
+private val QUEST_SYMBOLS = listOf(
+    "sQuests", "QUEST_COUNT", "gHasepQuests", "gHasepQuestRows", "gHasepQuestPlaces", "gHasepQuestTexts", "gHasepQuestsReady",
+    "HASEP_QUEST_ROWS", "HASEP_QUEST_PLACES", "HASEP_QUEST_TEXTS", "HASEP_QUEST_TEXT_SIZE",
+)
+
+/** The quest book (PLUS.22 on), as the ROM keeps it for the app ([QuestBook]); null on an older table: no MISSIONS tab. */
+fun hasepMissions(s: HasepSymbols): MissionTable? = if (QUEST_SYMBOLS.any { !s.has(it) }) null else MissionTable(
+    table = s["sQuests"],
+    maxCount = s["QUEST_COUNT"].toInt(),
+    layout = LAYOUT_QUEST_BOOK,
+    book = QuestBookTable(
+        quests = s["gHasepQuests"], rows = s["gHasepQuestRows"], places = s["gHasepQuestPlaces"], texts = s["gHasepQuestTexts"],
+        ready = s["gHasepQuestsReady"], rowCount = s["HASEP_QUEST_ROWS"].toInt(), placeCount = s["HASEP_QUEST_PLACES"].toInt(),
+        textCount = s["HASEP_QUEST_TEXTS"].toInt(), textSize = s["HASEP_QUEST_TEXT_SIZE"].toInt(),
+    ),
+)
+
+/** Hasep's challenge that gives every Pokémon the same base stats (100, 255 or 500): the value, 0 = off or an older table. */
+fun hasepEqualizedBaseStat(s: HasepSymbols, read: (Long, Int) -> ByteArray): Int =
+    if (!s.has("gHasepEqualizedBaseStat")) 0 else u16le(read(s["gHasepEqualizedBaseStat"], 2), 0)
 
 /** gBattleStruct->monToSwitchIntoId and BoxPokemon's `hpLost:14, shinyModifier:1` high byte (the ROM asserts both). */
 private const val BATTLE_STRUCT_MON_TO_SWITCH_INTO = 0xE5
 private const val BOX_MON_SHINY_MODIFIER = 0x1F
 
-/** [FIELD_ITEMS_HEART_AND_SOUL] (Repels, PC anywhere, FLY) at Hasep's addresses; its CRCs from the ROM itself. */
+/** What USE, GIVE and TAKE need of the table beyond the Repels' names (PLUS.22 on). */
+private val BAG_SYMBOLS = listOf(
+    "HasepApp_UseItemOnMon", "ItemUseOutOfBattle_Medicine", "ItemUseOutOfBattle_PPRecovery", "ItemUseOutOfBattle_PPUp",
+    "ItemUseOutOfBattle_Repel",
+)
+
+/** [TRADE_EVO_HEART_AND_SOUL] at Hasep's addresses (PLUS.22 on), or null. */
+fun hasepTradeEvo(s: HasepSymbols, read: (Long, Int) -> ByteArray): TradeEvoFns? {
+    val names = listOf("GetEvolutionTargetSpecies", "BeginEvolutionScene", "CB2_ReturnToField", "LockPlayerFieldControls")
+    if (names.any { !s.has(it) } || !s.has("gCB2_AfterEvolution")) return null
+    val fns = names.map(s::code)
+    return TRADE_EVO_HEART_AND_SOUL.copy(
+        getEvolutionTarget = fns[0], beginEvolutionScene = fns[1], returnToField = fns[2], lockControls = fns[3],
+        afterEvolution = s["gCB2_AfterEvolution"], codeCrcs = fns.map { crc(read, it) },
+    )
+}
+
+/** [FIELD_ITEMS_HEART_AND_SOUL] (Repels, PC anywhere, FLY; from PLUS.22 the whole bag) at Hasep's addresses; its CRCs from
+ * the ROM itself. */
 fun hasepFieldItems(s: HasepSymbols, read: (Long, Int) -> ByteArray): FieldItemFns {
     val base = FIELD_ITEMS_HEART_AND_SOUL
     val scratch = s["gHasepAppScratch"]
     val fns = listOf("VarGet", "VarSet", "CheckBagHasItem", "RemoveBagItem", "ArePlayerFieldControlsLocked").map(s::code)
-    val partyFns = listOf("GetMonData3", "SetMonData", "AddBagItem").map(s::code)
-    // Heart and Soul's medicine / GIVE / TAKE run ExecuteTableBasedItemEffect and the use routines at 2.0.6's
-    // addresses, which the table doesn't name: Hasep keeps the bag to the Repels (bagActions off, as HnS had it).
+    // A table without the bag's names (before PLUS.22) keeps the bag to the Repels.
+    val bag = BAG_SYMBOLS.all(s::has)
+    // Not ExecuteTableBasedItemEffect itself: it takes two arguments more, and the party menu's own rules (the challenge
+    // that blocks EV items) aren't in it. The ROM has a call of the app's shape that keeps them.
+    val itemEffect = if (bag) s.code("HasepApp_UseItemOnMon") else 0L
+    val partyFns = listOf("GetMonData3", "SetMonData").map(s::code) + itemEffect + s.code("AddBagItem")
+    // GetMonData's field ids are Hasep's own (one more than Heart and Soul's before the species): every table says them.
+    val move1 = s["MON_DATA_MOVE1"].toInt()
+    val isEgg = s["MON_DATA_IS_EGG"].toInt()
     val party = base.party?.copy(
-        getMonData = partyFns[0], setMonData = partyFns[1], addBagItem = partyFns[2],
+        getMonData = partyFns[0], setMonData = partyFns[1], addBagItem = partyFns[3],
         party = s["gPlayerParty"], partyCount = s["gPlayerPartyCount"], scratch = scratch,
-        itemEffect = 0, itemCount = 0, unholdablePockets = emptySet(), useFuncs = emptySet(),
-        codeCrcs = partyFns.map { crc(read, it) },
+        itemEffect = itemEffect, itemCount = if (bag) s["ITEMS_COUNT"].toInt() else 0,
+        unholdablePockets = if (bag) base.party.unholdablePockets else emptySet(),
+        useFuncs = if (bag) BAG_SYMBOLS.drop(1).map(s::code).toSet() else emptySet(),
+        monFieldShift = move1 - VANILLA_MON_DATA_MOVE1, isEggFieldOverride = isEgg,
+        codeCrcs = partyFns.filter { it != 0L }.map { crc(read, it) },
+        formChanges = s["gSpeciesInfo"] + SPECIES_FORM_CHANGES, speciesStride = SPECIES_INFO_SIZE,
     )
     val pc = base.pc?.copy(
         setupScript = s.code("ScriptContext_SetupScript"),
@@ -189,12 +266,13 @@ fun hasepFieldItems(s: HasepSymbols, read: (Long, Int) -> ByteArray): FieldItemF
             partyMenuSlotId = s["gPartyMenu"] + PARTY_MENU_SLOT_ID,
             destinations = s["sMapHealLocations"],
             healWarp = heal,
+            monMoveField = move1, monEggField = isEgg,
             codeCrcs = emptyList(),
         )
         flyFns.copy(codeCrcs = flyFns.functions.map { crc(read, it) })
     }
     return base.copy(
-        bagActions = false,
+        bagActions = bag,
         varGet = fns[0], varSet = fns[1], checkBagHasItem = fns[2], removeBagItem = fns[3], fieldControlsLocked = fns[4],
         repelVar = s["VAR_REPEL_STEP_COUNT"].toInt(),
         // The Repels from the bag, SoulGold's way (bagActions stays false): expansion's ids and Lure bit, the steps at
@@ -211,8 +289,12 @@ fun hasepFieldItems(s: HasepSymbols, read: (Long, Int) -> ByteArray): FieldItemF
         // FREE FLIGHT / the scenic FLY: Heart and Soul's record is at 2.0.6's fixed addresses, which Hasep moves, so only
         // from a table that carries them (PLUS.12 on); none before, and FLY is the game's own warp.
         flight = hasepFlight(s, read),
+        tradeEvo = hasepTradeEvo(s, read),
     )
 }
+
+/** MON_DATA_MOVE1 in vanilla's numbering, which [PartyItemFns.monFieldShift] counts from. */
+private const val VANILLA_MON_DATA_MOVE1 = 13
 
 /** gItemsInfo's holdEffectParam (the ROM asserts it). */
 private const val ITEM_HOLD_EFFECT_PARAM = 0x1D
@@ -380,7 +462,7 @@ internal fun hasepArceusStats(species: Int, base: IntArray, ivs: List<Int>, evs:
     List(6) { s ->
         val bonus = arceusEffortBonus(base[s], arceusEffortLevel(ivs[s], evs[s]), level)
         if (s == STAT_HP) {
-            if (species == 303) 1   // Shedinja
+            if (species == SPECIES_SHEDINJA_NATIONAL) 1
             else ((level.toFloat() / 100f + 1f) * base[s].toFloat() + level.toFloat()).toInt() + bonus
         } else {
             val n = ((level.toFloat() / 50f + 1f) * base[s].toFloat() / 1.5f).toInt()

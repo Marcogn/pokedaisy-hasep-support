@@ -931,6 +931,7 @@ internal fun kitBuildMissionTable(t: KitNode, base: MissionTable?): MissionTable
         moreTables = t.longList("moreTables", b.moreTables, null),
         moreCounts = t.intList("moreCounts", b.moreCounts, null),
         categoryNames = t.longList("categoryNames", b.categoryNames, null),
+        book = t.ref("book", b.book, true, null),
     )
 }
 
@@ -988,6 +989,8 @@ internal fun kitBuildPartyItemFns(t: KitNode, base: PartyItemFns?): PartyItemFns
         useFuncs = t.longSet("useFuncs", b.useFuncs, null),
         monFieldShift = t.int("monFieldShift", b.monFieldShift, null),
         isEggFieldOverride = t.intOrNull("isEggFieldOverride", b.isEggFieldOverride, null),
+        formChanges = t.long("formChanges", b.formChanges, null),
+        speciesStride = t.int("speciesStride", b.speciesStride, null),
     )
 }
 
@@ -1152,6 +1155,7 @@ internal fun kitBuildPcStorageLayout(t: KitNode, base: PcStorageLayout?): PcStor
         currentBoxOff = t.int("currentBoxOff", b.currentBoxOff, null),
         magic = t.long("magic", b.magic, null),
         plainIvs = t.int("plainIvs", b.plainIvs, null),
+        expansionBox = t.bool("expansionBox", b.expansionBox, null),
     )
 }
 

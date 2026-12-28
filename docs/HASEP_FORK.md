@@ -28,7 +28,8 @@ field tools, with the addresses swapped. A ROM with a newer layout or format tha
 | --- | --- |
 | `AppUpdater.kt`, `AppUpdate.kt` | updates from this fork's releases; a notice once per new upstream release |
 | `app/build.gradle.kts`, `strings.xml` | `applicationId` `com.pokedaisy.hasep`, version `<upstream>.<n>`, name "PokeDaisy Hasep"; `n3dsDownload` off by default (below) |
-| `shared/.../companion/data/Hasep.kt` | upstream's, plus the names of the items Hasep appended after 903 (`itemNamesHasep`, `HasepTableTest`) |
+| `shared/.../companion/data/Hasep.kt` | upstream's, plus the names of the items Hasep appended after 903 (`itemNamesHasep`, `HasepTableTest`) and what 2.0.6.PLUS.22's table adds (below), with hooks in `Gen3Mon`, `NativeReader`, `QuickHatch`, `Missions`, `RomMissionText` and `MissionsScreen` |
+| `shared/.../companion/data/QuestBook.kt` | Hasep's quest book for MISSIONS |
 | `shared-ui/.../companion/WhatsNew.kt` | the fork's own release notes, newest first |
 | `.github/` | a Run workflow button that tags `main` as `v<versionName>` (job `tag`), the platforms and numbers below |
 | `NOTICE`, `README.md`, `CLAUDE.md` | the modification notice and the fork's section |
@@ -45,9 +46,24 @@ no `java.*` there (`crc32` from Hashes.kt, `decodeToString`, `kotlin.concurrent.
 The code CRCs the field tools check (PC, FLY, FLASH, Repels) are computed from the running ROM itself: the table, not a
 known build, vouches for those functions.
 
-The bag's USE / GIVE / TAKE stay off (`bagActions = false` in `hasepFieldItems`): PokeDaisy 1.7.0 turned them on for Heart
-and Soul 2.0.6 with its party's item-effect functions at 2.0.6's addresses, which Hasep moves. They come back once the table
-names those functions and they've been checked headless on a Hasep build.
+From Hasep 2.0.6.PLUS.22 the table also has (each one off with an older table, `HasepPlus22Test`):
+
+- **USE / GIVE / TAKE**: `HasepApp_UseItemOnMon` stands for the item effect. Not `ExecuteTableBasedItemEffect`: it takes six
+  arguments here, and the party menu's own rules (the challenge that blocks EV items) aren't in it. GetMonData's field ids come from the
+  table's MON_DATA_MOVE1 / MON_DATA_IS_EGG: Hasep's are one past Heart and Soul's.
+- **The move being learned**: the offsets into the summary's struct are the table's. Hasep's struct is 0x800 bytes shorter
+  before them than 2.0.6's.
+- **QUICK HATCH** (`SAVEBLOCK1_DAYCARE_STEPS_OFFSET`), **TRADE EVOS** (`hasepTradeEvo`) and the hour HERE reads (`gLocalTime`).
+- **BOXES**: `PcStorageLayout.expansionBox` reads what newer expansion keeps in vanilla's 80 bytes: a Mint's nature, hyper
+  training, the HP lost and the status it was put away with, a forced shininess, a nickname of 12. The stats follow Hasep's
+  `CalculateMonStats`, ARCEUS FORMULAS and its same-base-stats challenge (`gHasepEqualizedBaseStat`) included: a new term
+  there needs one in `readPcBoxes`. Look only: BoxSwap stays off.
+- **GIVE and TAKE** leave an item that changes the Pokémon's form (Arceus' Plates, Giratina's Griseous Core) to the game's menu, which changes the
+  form right after; `SetMonData` alone doesn't. `changesForm` reads each species' own table (`gSpeciesInfo` +0xAC).
+- **MISSIONS**: `QuestBook` reads the copy of the quest book the ROM keeps in RAM (its `include/hasep_app.h`). Most of the 54 quests
+  work out their state in code, so the ROM does it over some frames, and leaves out what the book holds back: the app
+  can't show a secret it never gets. `gHasepQuestsReady` is 0 until the first copy is done: about a second in the
+  field on a new game, about ten on a save with a full Pokédex (the slow quests are read over several frames).
 
 From Hasep 2.0.6.PLUS.12 the table also has what PokeDaisy 1.6.0's FREE FLIGHT needs (`hasepFlight`: Heart and Soul's
 `FLIGHT_HEART_AND_SOUL` with the table's addresses, the map groups' sizes from `MAP_GROUP_COUNT`, the heal locations' table, size

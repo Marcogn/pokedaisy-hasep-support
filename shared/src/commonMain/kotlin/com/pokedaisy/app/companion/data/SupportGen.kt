@@ -188,7 +188,7 @@ internal val SUPPORT_GAMES: List<SupportGame> by lazy { listOf(
     SupportGame("Gaia", 1, "yyyyyyynyyyvnyyypyyyyvpnvpyyynyyyyvyyvyvnvvvvnvvnnyvyvvvyvvvnvvvnyyyyyyyyyyyyyyyyyyyvnyyyyyyyyyyyyynnyynyyvyyyyyyyyyyyyy"),
     SupportGame("Odyssey", 1, "yyyyyyynyyyvyyyypyyyyvpnvpyyynyyyyvyyvyvnvvvvnvvnnyvyvvvyvvvnvvvnyyyyyyyyyyyyyyyyyyyvnyyyyyyyyynnnnnnyynyyvyyyyyyyyyyyyy"),
     SupportGame("Heart and Soul", 1, "ympmmynnyyyvnyyypmmmmvpnvpnnynmyymvmmvmymvyvynvynnmvmvvvyyyvnvvvnnmmmmyyyyyyyyyyyyyyvnyyyyyyynyyyyynnyynyyvyyyyyyyyyyyyy"),
-    SupportGame("Hasep (Heart and Soul fork)", 1, "yyynyynnyyyvnyyyyyyyyvynvypnynyyyyvyyvyvnvvvvnvvnnyvyvvvyvvvnvvvnyyyyyyyyyyyyyyyyyyyvnyyyyyyyyynnnnnnyynyyvyyyyyyyyyyyyy"),
+    SupportGame("Hasep (Heart and Soul fork)", 1, "yyynyyynyyyvyyyyyyyyyvynvypnynyyyyvyyvyvnvvvvnyynnyvyvvvyvvvnvvvnyyyyyyyyyyyyyyyyyyyvnyyyyyyyyynnnnnnyynyyvyyyyyyyyyyyyy"),
     SupportGame("Heart and Soul Legends", 1, "ynpmnynnyyyvnyyynnnnnvnnvnnnnnnnvnvmmvnvmvvvvnvvnnnvnvvvyvvvnvvvnymmmmyyyyyyyyyyyyyyvnyyyyyyynynnnnnnyynyyvyyyyyyyyyyyyy"),
     SupportGame("Amethyst", 1, "yyyyyyynyyyvnyyypyyyyvpnvpynynyyyyvyyvyvnvvyvnvvnnmvynvvyvvvnvvvnyyyyyyyyyyyyyyyyyyyvnyyyyyyyyyyyyynnyynyyvyyyyyyyyyyyyy"),
     SupportGame("Celia's Stupid Romhack", 1, "yyyyyynnyyyvnyyypyyyyvpnvpnnnnnnvnvyyvyvyvvvvnvvnnnvyvvvyvvvnvvvnyyyyyyyyyyyyyyyyyyyvnyyyyyyyyynnnnnnyynyyvyyyyyyyyyyyyy"),

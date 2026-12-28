@@ -3302,6 +3302,7 @@ fun main(args: Array<String>) {
         },
         // MISSIONS (an invented log, InventedMissions.kt): the list, a checklist mission opened, the filter, none yet.
         Shot("$g-missions", bw, bh, bd, companion("MISSIONS", snap = { com.pokedaisy.app.companion.data.InventedMissions.snapshot(snapshot()) })),
+        Shot("$g-quest-book", bw, bh, bd, companion("MISSIONS", snap = { com.pokedaisy.app.companion.data.InventedQuestBook().snapshot(snapshot()) })),
         Shot("$g-missions-open", bw, bh, bd, companion("MISSIONS", snap = { com.pokedaisy.app.companion.data.InventedMissions.snapshot(snapshot()) })) {
             onNodeWithText("Seed Collector").performClick()
             waitForIdle()

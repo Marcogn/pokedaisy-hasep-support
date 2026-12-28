@@ -286,8 +286,15 @@ open class CompanionScreenshotTest {
     /** MISSIONS with a checklist mission opened: its text, what's left, the items found and the ?????? still to find. */
     @Test fun missionsOpen() = missionsShot(open = 2)
 
-    private fun missionsShot(open: Int? = null) {
-        val snap = com.pokedaisy.app.companion.data.InventedMissions.snapshot(SampleCompanion.snapshot)
+    /** Hasep's quest book: a favorite first, a locked quest last without its name. */
+    @Test fun questBook() = missionsShot(book = true)
+
+    /** ... a quest opened: a subquest done, a hint, a hint with the name held back, nothing told yet. */
+    @Test fun questBookOpen() = missionsShot(open = 2, book = true)
+
+    private fun missionsShot(open: Int? = null, book: Boolean = false) {
+        val snap = if (book) com.pokedaisy.app.companion.data.InventedQuestBook().snapshot(SampleCompanion.snapshot)
+            else com.pokedaisy.app.companion.data.InventedMissions.snapshot(SampleCompanion.snapshot)
         try {
             snapshot { MissionsScreen(snap.missions, initialOpen = open) }
         } finally {

@@ -57,6 +57,8 @@ data class MissionTable(
     val moreTables: List<Long> = emptyList(),
     val moreCounts: List<Int> = emptyList(),
     val categoryNames: List<Long> = emptyList(),
+    /** [LAYOUT_QUEST_BOOK]'s copy of the book in RAM. */
+    val book: QuestBookTable? = null,
 )
 
 /** [MissionTable.layout]: Unbound's Mission Log. */
@@ -66,6 +68,8 @@ const val LAYOUT_QUEST_MENU = 1
 /** [MissionTable.layout]: a list of records each with an unlock flag and a done flag (Odyssey's side quests; Rhythm's main,
  * daily and raid quests), their shape in [MissionTable.recordStride] / [MissionTable.nameOff] ... */
 const val LAYOUT_FLAG_QUESTS = 2
+/** [MissionTable.layout]: Hasep's quest book, which the ROM keeps ready for the app ([QuestBook]). */
+const val LAYOUT_QUEST_BOOK = 3
 
 /** One record of the table, as the ROM has it. */
 data class MissionRecord(
@@ -126,8 +130,9 @@ data class MissionItem(
     val place: Long = 0,
 )
 
-/** INACTIVE: a quest menu's quest given but not under way (the game lists it). */
-enum class MissionState { ACTIVE, REWARD, DONE, INACTIVE }
+/** INACTIVE: a quest menu's quest given but not under way (the game lists it). LOCKED: Hasep's quest book lists a quest that
+ * can't be started yet too, as ??????. */
+enum class MissionState { ACTIVE, REWARD, DONE, INACTIVE, LOCKED }
 
 /** A started mission as the save has it now. */
 data class Mission(
@@ -145,7 +150,17 @@ data class Mission(
     val items: List<Boolean> = emptyList(),
     /** Which of the game's lists it's in ([MissionTable.categoryNames]). */
     val category: Int = 0,
+    /** Hasep's quest book: the name, where to go and what the counts in [text] read now, as the ROM says them; the
+     * subquests' lines; a favorite of the player's. */
+    val name: Long = 0L,
+    val place: Long = 0L,
+    val buffers: Map<Int, String> = emptyMap(),
+    val lines: List<MissionLine> = emptyList(),
+    val favorite: Boolean = false,
 )
+
+/** A subquest's line of Hasep's quest book: only what the book shows of it (0 = not told yet; a [name] of 0 is ??????). */
+data class MissionLine(val name: Long, val place: Long, val text: Long, val done: Boolean)
 
 /** The start menu's story line: its text and map section (-1 = none). */
 data class StoryLine(val text: Long, val mapsec: Int)
@@ -281,6 +296,7 @@ object MissionLogs {
     private fun rom(c: MemoryReader, t: MissionTable): Rom? {
         val stride = when (t.layout) { LAYOUT_QUEST_MENU -> QUEST_RECORD; LAYOUT_FLAG_QUESTS -> t.recordStride; else -> 4 }
         val head = runCatching { c.readCoreMemory(t.table, t.maxCount * stride) }.getOrNull() ?: return null
+        if (t.layout == LAYOUT_QUEST_BOOK) return null   // [QuestBook]'s missions carry their own words
         // The table's own fields count too: Rhythm v1.6.0 and v1.7.1 share their first list byte for byte, but not the
         // others (moreTables / moreCounts), and one build's records were handed to the other.
         val id = (head.contentHashCode() * 31 + t.hashCode()).toLong() shl 32 or (t.table and 0xFFFFFFFFL)

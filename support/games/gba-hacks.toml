@@ -126,7 +126,12 @@ manual = [
   yes = ["Party", "Bag", "Battle", "Map", "Dex", "Guide"]
 
   [[game.features]]
-  versions = "2.0.6.PLUS.11+"
+  versions = "2.0.6.PLUS.22+"
+  yes = ["EXPAND 98", "Battle buttons", "One-press picks", "POKéMON switch", "Field items 98", "FLY 98", "Field reads 98", "Bike / surf 98", "Wild encounters", "PC anywhere 98", "Shiny odds 98", "FLASH 98"]
+  no = ["Trainer card", "Reusable TMs", "Player look", "TMs from the bag", "Area map", "Wild pin"]
+
+  [[game.features]]
+  versions = "2.0.6.PLUS.11 to PLUS.21"
   yes = ["EXPAND 98", "Battle buttons", "One-press picks", "POKéMON switch", "FLY 98", "Field reads 98", "Bike / surf 98", "Wild encounters", "PC anywhere 98", "Shiny odds 98", "FLASH 98"]
   part = ["Field items 98"]
   no = ["Trainer card", "Reusable TMs", "Player look", "TMs from the bag", "Area map", "Wild pin"]

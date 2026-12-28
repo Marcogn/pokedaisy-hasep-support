@@ -14,7 +14,11 @@ object RomMissionText {
     var source: MemoryReader? = null
     val reader: MemoryReader get() = source ?: PokedexSource.reader
 
-    fun clear() = cache.clear()
+    /** The ROM has changed: its words, and the quest book's pointers to them. */
+    fun clear() {
+        cache.clear()
+        QuestBook.clear()
+    }
 
     /** The text at [ptr] as one paragraph, or "" when there's none (no ROM, not text: a line the game builds in code). */
     fun text(ptr: Long, buffers: Map<Int, String> = emptyMap()): String {
@@ -34,8 +38,16 @@ object RomMissionText {
     fun name(rec: MissionRecord): String = text(rec.name)
 
     /** What [m] says now: its stage's text, `{FD}02` its number, the names [log] has. */
-    fun description(m: Mission, log: MissionLog): String =
-        text(m.text, if (m.number != null) log.names + (2 to m.number.toString()) else log.names)
+    fun description(m: Mission, log: MissionLog): String = when {
+        m.name != 0L -> text(m.text, bookBuffers(m, m.place))
+        else -> text(m.text, if (m.number != null) log.names + (2 to m.number.toString()) else log.names)
+    }
+
+    /** What a subquest's line says (Hasep's quest book). */
+    fun lineText(m: Mission, line: MissionLine): String = text(line.text, bookBuffers(m, line.place))
+
+    // {STR_VAR_2} ({FD}03) is the place shown above the text.
+    private fun bookBuffers(m: Mission, place: Long) = m.buffers + (3 to text(place))
 
     /** The game's "Remaining: N" under a stat mission or a checklist; null = none. */
     fun remaining(t: MissionTable, m: Mission): String? {
