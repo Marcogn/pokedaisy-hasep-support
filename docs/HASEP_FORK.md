@@ -59,8 +59,9 @@ From Hasep 2.0.6.PLUS.22 the table also has (each one off with an older table, `
   `CalculateMonStats`, ARCEUS FORMULAS and its same-base-stats challenge (`gHasepEqualizedBaseStat`) included: a new term
   there needs one in `readPcBoxes`. Look only: BoxSwap stays off.
 - **MISSIONS**: `QuestBook` reads the copy of the quest book the ROM keeps in RAM (its `include/hasep_app.h`). Most of the 54 quests
-  work out their state in code, so the ROM does it, a quest a frame, and leaves out what the book holds back: the app
-  can't show a secret it never gets. `gHasepQuestsReady` is 0 for the first second in the field.
+  work out their state in code, so the ROM does it over some frames, and leaves out what the book holds back: the app
+  can't show a secret it never gets. `gHasepQuestsReady` is 0 until the first copy is done: about a second in the
+  field on a new game, about ten on a save with a full Pokédex (the slow quests are read over several frames).
 
 From Hasep 2.0.6.PLUS.12 the table also has what PokeDaisy 1.6.0's FREE FLIGHT needs (`hasepFlight`: Heart and Soul's
 `FLIGHT_HEART_AND_SOUL` with the table's addresses, the map groups' sizes from `MAP_GROUP_COUNT`, the heal locations' table, size

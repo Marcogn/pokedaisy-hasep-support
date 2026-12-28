@@ -80,6 +80,45 @@ class HasepPlus22Test {
         assertNotNull(hasepConfig(s, rom).missions)
     }
 
+    /**
+     * [head]'s table over a ROM whose code is different at every address. The fixtures are only a ROM's first 8 KB, and
+     * zeros past them give every function the same CRC: 1.7.0.1 checked a function at Heart and Soul's address against
+     * another one's CRC, every field tool was N/A on a real Hasep, and the tests passed.
+     */
+    private fun distinct(head: (Long, Int) -> ByteArray, s: HasepSymbols): (Long, Int) -> ByteArray {
+        fun at(a: Long): Byte {
+            if (a < 0x08002000L) return head(a, 1)[0]
+            // Two map groups, for the flight's list of them.
+            if (s.has("MAP_GROUP_COUNT") && a - s["MAP_GROUP_COUNT"] in 0L..255L) return if (a - s["MAP_GROUP_COUNT"] < 2) 3 else 0
+            if (a - s["gMapGroups"] in 0L..1023L) return byteArrayOf(0, 0, 0x40, 0x08)[((a - s["gMapGroups"]) % 4).toInt()]
+            // gSpecials' entry for the PC, which has to be the PC's function.
+            val pc = s["gSpecials"] + 4L * FIELD_ITEMS_HEART_AND_SOUL.pc!!.special
+            if (a - pc in 0L..3L) return (s["ShowPokemonStorageSystemPC"] ushr (8 * (a - pc).toInt())).toByte()
+            return ((a / 4 * 0x9E3779B1L) ushr (8 + 8 * (a % 4).toInt())).toByte()
+        }
+        return { addr, len -> ByteArray(len) { at(addr + it) } }
+    }
+
+    @Test
+    fun `the field tools are found on a ROM whose functions all differ`() {
+        for ((name, head, table) in listOf(Triple("PLUS.11", oldRom, old), Triple("PLUS.22", rom, s))) {
+            val read = distinct(head, table)
+            val fns = hasepFieldItems(table, read)
+            val all = fns.functions + fns.party!!.functions + fns.fly!!.functions + fns.flight?.functions.orEmpty()
+            val at = all.map { it and 1L.inv() }.toSet()
+            assertEquals("$name: no two functions alike", at.size, at.map { crc32(read(it, 32)) }.toSet().size)
+            assertEquals("$name: a CRC for each party function", fns.party.functions.size, fns.party.codeCrcs.size)
+            val support = fieldItemSupport(fns, read)
+            assertNotNull("$name: field tools", support)
+            assertTrue("$name: FLY", support!!.canFly)
+            assertTrue("$name: PC", support.canPc)
+            // PLUS.11's bag is its Repels; PLUS.22's items are read from gItemsInfo, which this ROM hasn't got.
+            assertTrue("$name: the bag", if (table === old) support.canUse(114) else support.canTake)
+            // The flight's names came with PLUS.12.
+            assertEquals("$name: TAKE OFF / FLY STYLE", table.has("CB2_Overworld"), support.canFlight)
+        }
+    }
+
     private class Boxed(val raw: String, val base: IntArray, val growth: Int, val species: Int, val level: Int, val status: Long,
         val classic: List<Int>, val arceus: List<Int>, val name: String? = null, val shiny: Boolean = false)
 
