@@ -166,3 +166,9 @@ default = []
 kotlin = 'List<Long>'
 type = 'long_list'
 default = []
+
+# Hasep's quest book (Hasep.kt sets it from its ROM's table): no config in TOML has it.
+[field.book]
+kotlin = 'QuestBookTable?'
+type = 'ref'
+default = 'none'

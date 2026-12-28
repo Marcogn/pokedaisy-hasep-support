@@ -1798,8 +1798,9 @@ name stays off (the bag's medicine / GIVE / TAKE, the move-learning card). The P
 From 2.0.6.PLUS.11 the table also names gEnemyParty (FOE TEAM, SHINY ODDS at SHINY_ODDS with the forced-shiny bit),
 gPlayerAvatar (bike / surf) and the Repels' ids; from 2.0.6.PLUS.12 FREE FLIGHT's names and Hasep's ARCEUS FORMULAS
 option (gSaveBlock3Ptr, SAVEBLOCK3_EXTRA_OPTIONS_OFFSET, ARCEUS_FORMULAS_MASK: `hasepArceusStats`, a port of Hasep's
-GetArceusMaxHP / GetArceusStat, for box Pokémon whose stats the app works out itself; it waits on the table naming
-gPokemonStoragePtr, as Hasep has no BOXES tab yet). A table without those names reads as before. Fixtures `hasep`, `hasep_battle`, `hasep_trainer`, `hasep_wild` (each with its build's `rom_head.bin`: the ROM's
+GetArceusMaxHP / GetArceusStat, for box Pokémon whose stats the app works out itself). From 2.0.6.PLUS.22 (Hasep's issue
+#330) the clock, the bag's functions, the move being learned, the daycare's steps, gPokemonStoragePtr, the trade evolutions and
+the quest book (docs/HASEP_FORK.md has each). A table without those names reads as before. Fixtures `hasep`, `hasep_battle`, `hasep_trainer`, `hasep_wild`, `hasep_plus22` (each with its build's `rom_head.bin`: the ROM's
 first 0x2000 bytes with everything but the table zeroed), docs/ROM_FEATURES.md's note 98.
 
 ## Pokémon Mystery Dungeon (behind a flag)

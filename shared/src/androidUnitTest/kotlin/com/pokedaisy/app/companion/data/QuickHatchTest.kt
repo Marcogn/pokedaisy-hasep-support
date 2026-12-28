@@ -134,7 +134,7 @@ class QuickHatchTest {
 
     /** Heart and Soul v2.0.6 goes by its config's identity, while its shiny check goes by its ROM's hash (a marked copy of
      * the config is the active one): the config carries none of its own, else a game kit or a BEST EFFORT match built on it
-     * would get SHINY ODDS too. A copy (a kit, Hasep) gets no HATCH. */
+     * would get SHINY ODDS too. A copy (a kit) gets no HATCH. */
     @Test
     fun heartAndSoulByItsConfigWhileItsShinyCheckGoesByHash() {
         assertEquals(0, NATIVE_HEART_AND_SOUL.shinyBelow)

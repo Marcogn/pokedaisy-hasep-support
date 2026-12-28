@@ -54,7 +54,7 @@ val prepSrc = tasks.register<Sync>("prepSrc") {
     }
     // MISSIONS' invented log (the previews and the manual's shot).
     from(rootDir.resolve("../test-fixtures/kotlin/com/pokedaisy/app/companion/data")) {
-        include("InventedMissions.kt")
+        include("InventedMissions.kt", "InventedQuestBook.kt")
         into("synthetic")
     }
     from(rootDir.resolve("../shared/src/androidUnitTest/kotlin/$saveFixtures")) {

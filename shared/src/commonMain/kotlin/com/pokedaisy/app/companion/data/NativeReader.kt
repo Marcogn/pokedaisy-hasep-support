@@ -718,7 +718,7 @@ fun readNativeTelemetry(client: MemoryReader, cfg: NativeConfig, moveWatch: Move
     val progress = cfg.guideTables?.let { runCatching { readSaveProgress(client, cfg, it) }.getOrNull() }
     // MISSIONS: the game's own mission log (Unbound's), its words left in the ROM.
     val missions = cfg.missions?.takeIf { MissionLogs.enabled }?.let { t ->
-        runCatching {
+        if (t.book != null) runCatching { QuestBook.read(client, t) }.getOrNull() else runCatching {
             readMissionSave(client, cfg, t)?.let { save ->
                 MissionLogs.read(client, t, save) { sp -> cfg.pokedex?.let { PokedexSource.nationalOf(it, sp) } ?: sp }
             }
@@ -898,6 +898,9 @@ data class PcStorageLayout(
     val magic: Long = 0L,
     /** A [BoxRecordFormat.PLAIN] record's IV word, from its growth substruct. */
     val plainIvs: Int = PLAIN_BOX_IVS,
+    /** Newer expansion's record in vanilla's encrypted 80 bytes ([decodeBoxMon]'s expansionBox), its species the National
+     * Dex's. */
+    val expansionBox: Boolean = false,
 ) {
     /** The struct's bytes: current box, the records, the names, the wallpapers (CFRU's stays vanilla's size). */
     val size: Int get() = if (cfru != null) CFRU_STORAGE_SIZE else monsOff + boxes * PC_BOX_SLOTS * recordSize + boxes * (PC_BOX_NAME_LEN + 1)
@@ -994,6 +997,7 @@ internal val pcBoxesLock = SynchronizedObject()
 private var lastStorageRaw: ByteArray? = null
 private var lastStorage: PcBoxes? = null
 private var lastStorageArceus = false   // the boxes' stats depend on Hasep's ARCEUS FORMULAS too
+private var lastStorageEqualized = 0    // ... and on its base stat challenge
 private var pcReadScratch: ByteArray? = null
 private val pcPtrScratch = ByteArray(4)
 
@@ -1020,6 +1024,7 @@ internal fun readPcBoxes(c: MemoryReader, cfg: NativeConfig): PcBoxes? = runCatc
     val extraBoxes = cfru?.extraBoxes
     val totalLen = layout.size + (extraBoxes?.size ?: 0) * boxBytes
     var arceus = false
+    var equalized = 0
     val raw: ByteArray = synchronized(pcBoxesLock) {
         val at = if (layout.direct) cfg.pokemonStoragePtr else {
             if (!c.readInto(cfg.pokemonStoragePtr, pcPtrScratch, 0, 4)) return null
@@ -1041,13 +1046,18 @@ internal fun readPcBoxes(c: MemoryReader, cfg: NativeConfig): PcBoxes? = runCatc
         }
         // With Hasep's ARCEUS FORMULAS on, the game's stats aren't the classic ones (hasepArceusStats).
         arceus = runningHasep?.let { hasepArceusFormulasOn(it, c::readCoreMemory) } == true
+        equalized = runningHasep?.let { hasepEqualizedBaseStat(it, c::readCoreMemory) } ?: 0
         val prev = lastStorageRaw
-        if (arceus == lastStorageArceus && prev != null && prev.size == totalLen && bytesEqual(scratch, prev, totalLen)) {
+        if (arceus == lastStorageArceus && equalized == lastStorageEqualized && prev != null && prev.size == totalLen && bytesEqual(scratch, prev, totalLen)) {
             lastStorage?.let { return it }
         }
         scratch.copyOf(totalLen)
     }
-    val statsFormula = if (arceus) ::hasepArceusStats else ::gen3Stats
+    val statsFormula: (Int, IntArray, List<Int>, List<Int>, Int, Int) -> List<Int> = when {
+        arceus -> ::hasepArceusStats
+        layout.expansionBox -> { sp, b, iv, ev, nature, level -> gen3Stats(sp, b, iv, ev, nature, level, SPECIES_SHEDINJA_NATIONAL) }
+        else -> ::gen3Stats
+    }
     val dex = cfg.pokedex?.let(ModernEmerald::dexFor)
     val records = HashMap<Int, ByteArray?>()
     fun expansionRecord(species: Int): ByteArray? = expansion
@@ -1057,7 +1067,8 @@ internal fun readPcBoxes(c: MemoryReader, cfg: NativeConfig): PcBoxes? = runCatc
                 .getOrNull()?.takeIf { it.size == 0x16 && (it[0].toInt() and 0xFF) in 1..255 }
         } }
     val base = { species: Int ->
-        expansionRecord(species)?.let { data -> IntArray(6) { data[it].toInt() and 0xFF } }
+        // Hasep's BASE STATS challenge: every Pokémon the same base.
+        if (equalized > 0) IntArray(6) { equalized } else expansionRecord(species)?.let { data -> IntArray(6) { data[it].toInt() and 0xFF } }
             ?: dex?.let { PokedexSource.baseStats(it, species) }
     }
     val growth = { species: Int ->
@@ -1096,14 +1107,14 @@ internal fun readPcBoxes(c: MemoryReader, cfg: NativeConfig): PcBoxes? = runCatc
                     raw, o, cfg.monLayout, base, layout.format, growth, movePp, expTables,
                     speciesMask = if (expansion == null) 0xFFFF else cfg.speciesMask,
                     expMask = if (expansion == null) 0xFFFFFFFFL else 0x1FFFFFL,
-                    stats = statsFormula, plainIvs = layout.plainIvs,
+                    stats = statsFormula, plainIvs = layout.plainIvs, expansionBox = layout.expansionBox,
                 )?.masked(cfg)?.withNativeGender(raw, o, cfg.partyMonLayout, cfg.eggSpecies)
             },
         )
     }
     val current = if (layout.currentBoxOff < 0) 0 else raw[layout.currentBoxOff].toInt() and 0xFF
     PcBoxes(currentBox = current.coerceIn(0, layout.boxes - 1), boxes = boxes).also {
-        synchronized(pcBoxesLock) { lastStorageRaw = raw; lastStorage = it; lastStorageArceus = arceus }
+        synchronized(pcBoxesLock) { lastStorageRaw = raw; lastStorage = it; lastStorageArceus = arceus; lastStorageEqualized = equalized }
     }
 }.getOrNull()
 

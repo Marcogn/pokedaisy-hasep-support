@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -73,7 +74,7 @@ fun MissionsScreen(
     var open by rememberSaveable { mutableStateOf(initialOpen) }
     CompanionBackHandler(enabled = open != null) { open = null }
     val missions = log?.missions.orEmpty()
-    val order = listOf(MissionState.REWARD, MissionState.ACTIVE, MissionState.INACTIVE, MissionState.DONE)
+    val order = listOf(MissionState.REWARD, MissionState.ACTIVE, MissionState.INACTIVE, MissionState.DONE, MissionState.LOCKED)
         .flatMap { st -> missions.filter { it.state == st } }
     val shown = order.filter { filter.shows(it) }
     Column(modifier.fillMaxSize()) {
@@ -199,11 +200,20 @@ private fun MissionRow(
             .padding(horizontal = u * 8, vertical = u * 4),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(u * 4)) {
-            GbaText(rec?.let { RomMissionText.name(it) }.orEmpty(), OptionColors.label, OptionColors.labelShadow, m, Modifier.weight(1f))
-            StateTag(mission.state, m)
+            if (mission.state == MissionState.LOCKED) {
+                GbaText(HIDDEN, OptionColors.muted, OptionColors.mutedShadow, m, Modifier.weight(1f))
+            } else {
+                if (mission.favorite) PixelIcon(PixelIcons.star, OptionColors.value, Modifier.size(u * 7))
+                GbaText(
+                    rec?.let { RomMissionText.name(it) } ?: RomMissionText.text(mission.name),
+                    OptionColors.label, OptionColors.labelShadow, m, Modifier.weight(1f),
+                )
+                StateTag(mission.state, m)
+            }
         }
-        if (!opened || rec == null) return@Column
-        val place = RomMissionText.place(rec) ?: placeName(rec.mapsec)
+        if (!opened) return@Column
+        val place = if (rec != null) RomMissionText.place(rec) ?: placeName(rec.mapsec)
+            else RomMissionText.text(mission.place).ifEmpty { null }
         place?.let { GbaText(it, OptionColors.muted, OptionColors.mutedShadow, small) }
         Spacer(Modifier.height(u * 2))
         val text = RomMissionText.description(mission, log)
@@ -212,7 +222,8 @@ private fun MissionRow(
             Spacer(Modifier.height(u * 2))
             GbaText(it, OptionColors.value, OptionColors.valueShadow, small)
         }
-        if (mission.state == MissionState.REWARD && t != null) {
+        // Hasep's quest book says it in the quest's own text.
+        if (mission.state == MissionState.REWARD && t != null && t.rewardText != 0L) {
             if (place != null) {
                 Spacer(Modifier.height(u * 2))
                 GbaText(RomMissionText.reward(t, place), OptionColors.value, OptionColors.valueShadow, small, maxLines = 2)
@@ -221,6 +232,40 @@ private fun MissionRow(
         if (mission.items.isNotEmpty() && t != null) {
             Spacer(Modifier.height(u * 4))
             Checklist(t, mission, m, small)
+        }
+        if (mission.lines.isNotEmpty()) {
+            Spacer(Modifier.height(u * 4))
+            Subquests(mission, m, small)
+        }
+    }
+}
+
+/** What the games print for a name they hold back. */
+private const val HIDDEN = "??????"
+
+/** The subquests of a quest of Hasep's book: done ones in full, a hint and a place where the book gives them, ??????. */
+@Composable
+private fun Subquests(mission: Mission, m: GbaTextMetrics, small: GbaTextMetrics) {
+    val u = m.u
+    Column(verticalArrangement = Arrangement.spacedBy(u * 2)) {
+        mission.lines.forEachIndexed { i, line ->
+            Row(verticalAlignment = Alignment.Top) {
+                GbaText((i + 1).toString().padStart(2, '0') + ".", OptionColors.muted, OptionColors.mutedShadow, small)
+                Spacer(Modifier.width(u * 4))
+                Column(Modifier.weight(1f)) {
+                    GbaText(
+                        if (line.name != 0L) RomMissionText.text(line.name) else HIDDEN,
+                        OptionColors.label, OptionColors.labelShadow, small,
+                    )
+                    RomMissionText.text(line.place).takeIf { it.isNotEmpty() }?.let {
+                        GbaText(it, OptionColors.value, OptionColors.valueShadow, small)
+                    }
+                    RomMissionText.lineText(mission, line).takeIf { it.isNotEmpty() }?.let {
+                        GbaText(it, OptionColors.muted, OptionColors.mutedShadow, small, maxLines = 3)
+                    }
+                }
+                if (line.done) StateTag(MissionState.DONE, m)
+            }
         }
     }
 }
@@ -238,7 +283,7 @@ private fun Checklist(t: com.pokedaisy.app.companion.data.MissionTable, mission:
                 GbaText((i + 1).toString().padStart(width, '0') + ".", OptionColors.muted, OptionColors.mutedShadow, small)
                 Spacer(Modifier.width(u * 4))
                 Column(Modifier.weight(1f)) {
-                    GbaText(if (done) RomMissionText.itemName(item) else "??????", OptionColors.label, OptionColors.labelShadow, small)
+                    GbaText(if (done) RomMissionText.itemName(item) else HIDDEN, OptionColors.label, OptionColors.labelShadow, small)
                     if (done) {
                         RomMissionText.itemText(item).takeIf { it.isNotEmpty() }?.let {
                             GbaText(it, OptionColors.muted, OptionColors.mutedShadow, small, maxLines = 3)
@@ -265,7 +310,8 @@ private fun StateTag(state: MissionState, m: GbaTextMetrics) {
         MissionState.ACTIVE -> tr("ACTIVE") to Color(0xFF3868D8)
         MissionState.REWARD -> tr("REWARD") to Color(0xFFD03838)
         MissionState.DONE -> tr("DONE") to Color(0xFF30A048)
-        MissionState.INACTIVE -> tr("INACTIVE") to Color(0xFF7C8494)
+        // A locked quest has no tag: the book doesn't show one either.
+        MissionState.INACTIVE, MissionState.LOCKED -> tr("INACTIVE") to Color(0xFF7C8494)
     }
     GameTagBox(word, color, m.px, minWidth = 40)
 }

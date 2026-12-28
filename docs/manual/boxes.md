@@ -72,6 +72,7 @@ The tab shows your boxes in:
 - **FireRed, LeafGreen, Emerald, Ruby and Sapphire** in every language, every version of each cartridge.
 - **Hacks built on those games**: Unbound, Radical Red, Amethyst, Sword and Shield Ultimate Plus, GS Chronicles, Odyssey, Gaia, Orange Islands, Ultra Violet, Rocket Edition, Ash Gray, Emerald Kaizo and Glazed.
 - **SoulGold**.
+- **Hasep** from version 2.0.6.PLUS.22. A Pokémon there keeps the HP it lost and its status in the box, as in the game.
 - **Red and Blue** in English, German, French, Italian and Spanish, **Yellow** in English and German, and **Green (Translated)**.
 - **Gold, Silver and Crystal** in English and German.
 - **DS games**: Platinum (USA, revision 1), HeartGold and SoulSilver, Black, White, Black 2 and White 2. In the Android app they are read from the game's save memory while you play: they show their boxes but can't move Pokémon yet. The Linux and Windows builds read the US and German versions the DS companion knows.

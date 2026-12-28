@@ -247,7 +247,7 @@ class HasepFlightTest {
         assertEquals(56, hasepArceusStats(1, IntArray(6) { 25 }, List(6) { 0 }, List(6) { 0 }, 0, 55)[1])
         assertEquals(42, hasepArceusStats(1, IntArray(6) { 15 }, List(6) { 0 }, List(6) { 0 }, 0, 55)[1])
         // SHEDINJA keeps 1 HP.
-        assertEquals(1, hasepArceusStats(303, IntArray(6) { 1 }, List(6) { 31 }, List(6) { 0 }, 0, 50)[0])
+        assertEquals(1, hasepArceusStats(292, IntArray(6) { 1 }, List(6) { 31 }, List(6) { 0 }, 0, 50)[0])
     }
 
     @Test

@@ -111,7 +111,8 @@ written here by hand.
 | Odyssey | 4.1.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | ✅ | ✅ ³³ | ✅ | — |
 | Heart and Soul | 2.0.6 ¹⁰⁰ | ✅ | ✅ | ✅ | ✅ | — | ✅ ³⁴ | — | ◐ ⁶ | — | ✅ | ✅ | ✅ ¹⁵ | — | ✅ | — | ✅ ³³ | ✅ | — |
 | Heart and Soul | German patch (CRC32 DCC4406E) ⁷⁴ | — | — | — | — | — | — | — | — | — | — | ✅ ⁷⁴ | — | — | — | — | — | — | — |
-| Hasep (Heart and Soul fork) | 2.0.6.PLUS.11+ | ✅ ⁹⁸ | ✅ | ✅ | ✅ | ◐ ⁹⁸ | ✅ ⁹⁸ | — | ✅ ⁹⁸ | ✅ ⁹⁸ | ✅ | ✅ ⁹⁸ | — | — | ✅ ⁹⁸ | — | ✅ ⁹⁸ | — | — |
+| Hasep (Heart and Soul fork) | 2.0.6.PLUS.22+ | ✅ ⁹⁸ | ✅ | ✅ | ✅ | ✅ ⁹⁸ | ✅ ⁹⁸ | — | ✅ ⁹⁸ | ✅ ⁹⁸ | ✅ | ✅ ⁹⁸ | — | — | ✅ ⁹⁸ | — | ✅ ⁹⁸ | — | — |
+| Hasep (Heart and Soul fork) | 2.0.6.PLUS.11 to PLUS.21 | ✅ ⁹⁸ | ✅ | ✅ | ✅ | ◐ ⁹⁸ | ✅ ⁹⁸ | — | ✅ ⁹⁸ | ✅ ⁹⁸ | ✅ | ✅ ⁹⁸ | — | — | ✅ ⁹⁸ | — | ✅ ⁹⁸ | — | — |
 | Heart and Soul Legends | M9.16, M9.17f ⁶⁹ | ✅ ⁸³ | — | — | — | — | — | — | ◐ ⁶ | — | — | — | ✅ ¹⁵ | — | — | — | — | ◐ ³⁶ | — |
 | Heart and Soul Legends | M8.1b ⁷⁴ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Amethyst | 1.3.0, 1.4.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | — ³³ | ✅ ³³ | ✅ | — |
@@ -2114,7 +2115,7 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     pk_wide_add_derived: the bedroom 59 of 60 frames' centre exact, Cherrygrove 203 of 204, the first frame after a loaded
     state aside). Field reads and Bike / surf: its gPlayerAvatar sits 0x30 before gObjectEvents (`playerAvatar`'s third
     place; Heart and Soul 2.0.6's build keeps it there too), `fieldinfo` read avatar / bike 0 / 0 before and 1 / 1 after
-    with GetOnOffBike. Field items: the Repels only (SoulGold's way, `bagActions` false: expansion's ids 114..116 and Lure
+    with GetOnOffBike. Field items before 2.0.6.PLUS.22: the Repels only (SoulGold's way, `bagActions` false: expansion's ids 114..116 and Lure
     bit from the table, the steps at gItemsInfo +0x1D; the calls `useFieldItem` makes, run headless, gave 100 steps, the
     bag back to none, 99 after a step; HasepRepelTest). SHINY ODDS and the FOE TEAM: gEnemyParty / gBattlerPartyIndexes /
     gBattleStruct and SHINY_ODDS (8: what the game draws; Hasep's challenge option changes a new Pokemon's odds, not
@@ -2126,6 +2127,12 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     every function's code): off from New Bark Town into Route 27 and down on land, the controls free; the balloon the same;
     the scenic route ScenicFly worked out over its 106 map groups (111 steps) flown to Cherrygrove, landing on its heal
     location (0.1 at 47,8) in front of the Pokemon Center. Not tried on a device yet.
+    From 2.0.6.PLUS.22 (a build before its release, 2026-12-28), the app's own functions run on the ROM in libmgba: 40 boxed
+    Pokemon with random IVs, EVs, Mints, hyper training, HP lost and status, each the same as the game's BoxMonToMon
+    with ARCEUS FORMULAS off, on, and with the same-base-stats challenge; USE of a potion, an ether on a chosen move and
+    an EV item (greyed out for all once the challenge that blocks them is on), GIVE and TAKE, a Repel; the TRADE EVOS
+    scene from the field and back, the controls free; HATCH, "Huh?" on the next step and IS_EGG 0 after it; the move being
+    learned while the summary asks; the hour over a whole day; and the quest book's 52 quests. Field items there are the whole bag but its TMs.
 99. Royal Sapphire v1.7 (`NATIVE_ROYAL_SAPPHIRE`, 2026-12-05): retail Sapphire rev 1 edited in place and padded out to
     32 MB, so it is found by its SHA-1 over the 16 MB retail limit (`TelemetrySampler.rubySapphireHackConfig`, in detect()'s
     `OTHER_RETAIL_CODES` branch) and reads on Sapphire's config with its own names laid over it (`hackTextRoyalSapphire`:

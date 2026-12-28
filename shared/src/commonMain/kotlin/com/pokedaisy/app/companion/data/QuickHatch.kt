@@ -59,13 +59,19 @@ fun quickHatchCounterOff(kind: GameKind?, gameCode: String, hack: Boolean, inPla
  * its own save's Egg, one step in Yellow Town gave "Huh?" and the hatch scene, IS_EGG 0 after it). */
 private val QUICK_HATCH_HACKS: List<NativeConfig> by lazy { listOf(NATIVE_ROYAL_SAPPHIRE, NATIVE_LIGHT_PLATINUM_B) }
 
+private const val HASEP_DAYCARE_STEPS = "SAVEBLOCK1_DAYCARE_STEPS_OFFSET"
+
 /** [quickHatchCounterOff] for the running ROM ([gameCode] its header's code, null before one is loaded). */
 fun runningQuickHatchCounterOff(kind: GameKind?, gameCode: String?): Int? {
     val code = gameCode ?: return null
+    // Hasep's table says where it is (PLUS.22 on; an older release keeps HATCH off).
+    runningHasep?.let { s ->
+        return if (kind == GameKind.HEART_AND_SOUL && s.has(HASEP_DAYCARE_STEPS)) s[HASEP_DAYCARE_STEPS].toInt() else null
+    }
     return quickHatchCounterOff(
         kind, code, runningFireRedHack != null || runningEmeraldHack != null || emeraldLegacy,
         inPlace = QUICK_HATCH_HACKS.any { it === activeUnmarkedNativeConfig },
-        // English Heart and Soul v2.0.6's own config: not the German build or Hasep (their save blocks weren't checked).
+        // English Heart and Soul v2.0.6's own config: not the German build (its save block wasn't checked).
         heartAndSoul = activeUnmarkedNativeConfig === NATIVE_HEART_AND_SOUL,
     )
 }

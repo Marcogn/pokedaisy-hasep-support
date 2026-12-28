@@ -144,7 +144,7 @@ says = "Your PC boxes, while you play."
 systems = ["gb", "gba", "ds", "3ds"]
 manual = "boxes.md"
 new = ["BOXES_TAB", "BOX_TO_BOX", "PC_ITEMS"]
-games = ["gba", "Red / Blue", "Green (Translated)", "gen4", "gen5", "3ds", "Unbound", "Radical Red", "Amethyst", "Sword and Shield Ultimate Plus", "GS Chronicles", "Odyssey", "Gaia", "Orange Islands", "Ultra Violet", "FireRed Rocket Edition", "Ash Gray", "Emerald Kaizo", "Glazed", "SoulGold"]
+games = ["gba", "Red / Blue", "Green (Translated)", "gen4", "gen5", "3ds", "Unbound", "Radical Red", "Amethyst", "Sword and Shield Ultimate Plus", "GS Chronicles", "Odyssey", "Gaia", "Orange Islands", "Ultra Violet", "FireRed Rocket Edition", "Ash Gray", "Emerald Kaizo", "Glazed", "SoulGold", "Hasep (Heart and Soul fork)"]
 some = ["Yellow", "gen2"]
 others = "no"
 [feature.on]
@@ -263,7 +263,7 @@ says = "A hack's own mission or quest log, in the few hacks that have one."
 systems = ["gba"]
 manual = "missions.md"
 new = ["MISSIONS_TAB"]
-games = ["Unbound", "Lazarus", "Super Mariomon", "Odyssey", "Rhythm"]
+games = ["Unbound", "Lazarus", "Super Mariomon", "Odyssey", "Rhythm", "Hasep (Heart and Soul fork)"]
 others = "no"
 [feature.on]
 android = "1.7.0"
@@ -972,7 +972,7 @@ manual = "party.md#trade-evolutions"
 labels = ["TRADE EVOS"]
 new = ["TRADE_EVOLUTIONS", "IOS_TRADE_EVOLUTION"]
 flag = { app = "tradeEvolutionsSupported", core = "tradeEvoSupported", ds = "hasTradeEvo" }
-games = ["FireRed", "LeafGreen", "Emerald"]
+games = ["FireRed", "LeafGreen", "Emerald", "Hasep (Heart and Soul fork)"]
 some = ["gen1", "gen2", "gen4", "gen5", "Renegade Platinum", "Sacred Gold", "Storm Silver", "Blaze Black 2 Redux", "Volt White 2 Redux", "Boundless Black 2"]
 others = "varies"
 [feature.on]
@@ -994,7 +994,7 @@ manual = "party.md#quick-hatch"
 labels = ["QUICK HATCH"]
 new = ["QUICK_HATCH", "QUICK_HATCH_GEN2", "N3DS_HATCH"]
 flag = { app = "quickHatchSupported", core = "quickHatchSupported" }
-games = ["Emerald", "Ambrosia", "Royal Sapphire", "Heart and Soul", "3ds"]
+games = ["Emerald", "Ambrosia", "Royal Sapphire", "Heart and Soul", "Hasep (Heart and Soul fork)", "3ds"]
 some = ["FireRed", "LeafGreen", "Ruby", "Sapphire", "gen2", "Diamond / Pearl", "gen4", "gen5", "Boundless Black 2", "Light Platinum"]
 without = ["gen1"]
 others = "varies"
