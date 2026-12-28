@@ -989,6 +989,8 @@ internal fun kitBuildPartyItemFns(t: KitNode, base: PartyItemFns?): PartyItemFns
         useFuncs = t.longSet("useFuncs", b.useFuncs, null),
         monFieldShift = t.int("monFieldShift", b.monFieldShift, null),
         isEggFieldOverride = t.intOrNull("isEggFieldOverride", b.isEggFieldOverride, null),
+        formChanges = t.long("formChanges", b.formChanges, null),
+        speciesStride = t.int("speciesStride", b.speciesStride, null),
     )
 }
 
