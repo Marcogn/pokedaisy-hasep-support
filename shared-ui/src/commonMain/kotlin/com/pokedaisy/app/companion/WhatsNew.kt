@@ -61,11 +61,14 @@ object WhatsNew {
      */
     private val FORK: List<Notes> by lazy {
         listOf(
+            // The whole release's notes again: 1.7.2.4.1 stayed a draft, so for most players this is the first build on 1.7.2.
             onRelease(
-                "1.7.2.4.1",
-                // The fork's release is built without Azahar RF (docs/HASEP_FORK.md): its line would promise a core that isn't there.
-                Notes("1.7.2", NOTES_1_7_2.sections.map { s -> Section(s.title, s.items.filterNot { "AZAHAR RF" in it }) }),
+                "1.7.2.4.2", FORK_ON_1_7_2,
                 "Hasep: on PokeDaisy 1.7.2.4, which reads Hasep by itself since 1.7.1. The items Hasep added up to 2.0.6.PLUS.21 have their names. From 2.0.6.PLUS.22: USE, GIVE and TAKE from the bag, BOXES, the Quest Book in MISSIONS, QUICK HATCH, TRADE EVOS, the move being learned, and the night's Pokémon in HERE.",
+            ),
+            onRelease(
+                "1.7.2.4.1", FORK_ON_1_7_2,
+                "Hasep: on PokeDaisy 1.7.2.4, which reads Hasep by itself since 1.7.1. The items Hasep added up to 2.0.6.PLUS.21 have their names.",
             ),
             onRelease("1.7.0.1", NOTES_1_7_0, "Hasep: on PokeDaisy 1.7.0."),
             // On the release's notes, not the hotfix's: 1.6.2.2's line says updates come from pokedaisy.com, which isn't so here
@@ -80,6 +83,11 @@ object WhatsNew {
             onRelease("1.6.1.1", NOTES_1_6_1, "Hasep: on PokeDaisy 1.6.1."),
             onRelease("1.6.0.1", NOTES_1_6_0, "Hasep: on PokeDaisy 1.6.0; FREE FLIGHT, the scenic FLY and FLY ON from Hasep 2.0.6.PLUS.12."),
         )
+    }
+
+    /** The fork's release is built without Azahar RF (docs/HASEP_FORK.md): its line would promise a core that isn't there. */
+    private val FORK_ON_1_7_2 by lazy {
+        Notes("1.7.2", NOTES_1_7_2.sections.map { s -> Section(s.title, s.items.filterNot { "AZAHAR RF" in it }) })
     }
 
     private fun onRelease(version: String, of: Notes, line: String): Notes {

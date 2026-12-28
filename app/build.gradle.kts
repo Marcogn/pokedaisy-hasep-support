@@ -86,8 +86,8 @@ android {
         // The fork: PokeDaisy's own version (UPSTREAM_VERSION, the release merged in) plus one more part for the fork's
         // builds on it (1.5.0.1.1 = the first on PokeDaisy 1.5.0.1); versionCode is PokeDaisy's * 100 + that part. Both
         // only grow, since PokeDaisy's do: docs/HASEP_FORK.md's "Versions".
-        versionCode = 4901
-        versionName = "1.7.2.4.1"
+        versionCode = 4902
+        versionName = "1.7.2.4.2"
         buildConfigField("String", "UPSTREAM_VERSION", "\"1.7.2.4\"")
         // Whether this build can send crash reports at all (CrashReports.available).
         buildConfigField("boolean", "CRASHLYTICS", crashlytics.toString())
